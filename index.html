@@ -121,6 +121,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Campus x Batch (fees due till date)</h3><div class="tw"><table id="cb" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Verified / Unverified (as per selected filters)</h3><div class="tw"><table id="vf" style="min-width:760px"></table></div></div>
+<div id="vu"></div>
 <div class="c" style="margin-bottom:12px"><h3>Campus-wise (all metrics)</h3><div class="tw"><table id="cp" style="min-width:1150px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Batch-wise (all metrics)</h3><div class="tw"><table id="bt2" style="min-width:1150px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Loan type-wise (all metrics)</h3><div class="tw"><table id="ln" style="min-width:1150px"></table></div></div>
@@ -228,13 +229,17 @@ function maybeDump(rows,asOf){
     if(r.Campus_Name&&!m.c)m.c=String(r.Campus_Name).trim();if(/^\d{4}$/.test(b)&&!m.b)m.b=b;if(n&&!m.n)m.n=n;if(r.Active_Status&&!m.s)m.s=r.Active_Status;if(lp&&String(lp).trim()&&!m.l)m.l=String(lp).trim();
     /* FIX: verification filter no longer drops rows, so TOTAL FEE stays the same. Only the PAID amount follows the filter. */
     var k=r.uols_id,x=I[k];
-    if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||0,due:num(r.post_amount),dl:xd(r.deadline),paid:0,pa:0};
-    x.pa+=num(r.paid_amount);                                   /* paid regardless of verification (for the Verified/Unverified table) */
+    if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||0,due:num(r.post_amount),dl:xd(r.deadline),paid:0,pa:0,pv:0,pu:0,pn:0};
+    /* NEW: paid amount is split by each payment row's own verify status (5 = verified, 0 = unverified, else not marked) */
+    var vv=vfVal(r),amt=num(r.paid_amount);x.pa+=amt;                                   /* paid regardless of verification (for the Verified/Unverified table) */
+    if(vv==='5')x.pv+=amt;else if(vv==='0')x.pu+=amt;else x.pn+=amt;
     if(!MS.ov.length||vfOk(r))x.paid+=num(r.paid_amount)});     /* paid counted in the dashboard (follows the verification filter) */
   Object.keys(I).forEach(function(k){var x=I[k],m=M[x.u];if(!m.c||!m.b)return;/* students without campus/batch are not active students */
     var p=Math.max(0,Math.min(x.paid,x.due)),q=x.due-p,
     o=S[x.u]=S[x.u]||{Batch:m.b,ID:x.u,Name:m.n||('User '+x.u),Campus_Name:m.c,Active_Status:m.s||'Active','Loan Partners':m.l||'','Total Fee':0,'Total Fee Paid':0,'Total Fee Pending':0,'Total Fee Till Date':0,'Total Fee Paid Till Date':0,'Total Fee Pending Till Date':0,'Previous pending':0,_I:[]};
-    o._I.push({v:x.v,h:x.h,sem:x.sem,due:x.due,paid:p,pa:Math.max(0,Math.min(x.pa,x.due)),dl:x.dl});
+    /* verified first, then unverified, then not marked; each capped so the three never exceed the installment due */
+    var cv=Math.min(x.pv,x.due),cu=Math.min(x.pu,x.due-cv),cn=Math.min(x.pn,x.due-cv-cu);
+    o._I.push({v:x.v,h:x.h,sem:x.sem,due:x.due,paid:p,pv:cv,pu:cu,pn:cn,pa:Math.max(0,Math.min(x.pa,x.due)),dl:x.dl});
     /* FIX: paid is capped at the installment due (p), so extra / late-fee money in one installment cannot hide pending of another */
     o['Total Fee']+=x.due;o['Total Fee Paid']+=p;
     if(x.dl&&x.dl<=td){o['Total Fee Till Date']+=x.due;o['Total Fee Paid Till Date']+=p}
@@ -265,13 +270,29 @@ function hdrTable(a){var td=today(),M={},ORD=[];for(var i=1;i<=8;i++)ORD.push('S
 var RAWD=null,RAWL='';
 function vfVal(r){var v=String(r.verify_final!==undefined?r.verify_final:(r.verify_status_final!==undefined?r.verify_status_final:'')).trim();if(v==='5.0')v='5';if(v==='0.0')v='0';return v==='5'||v==='0'?v:''}
 function vfOk(r){return MS.ov.indexOf(vfVal(r))>-1}
-/* FIX: this table uses x.pa (paid regardless of the filter) so the Verified / Unverified split never changes when you click the filter */
-function vfTable(a){var td=today(),G={},ORD=[['5','Verified'],['0','Unverified'],['','Not marked']];
-  if(!a.some(function(r){return r._I})){$('vf').innerHTML='<tbody><tr><td class="sub">Verification data needs the fee sheet (verify_status_final column).</td></tr></tbody>';return}
-  a.forEach(function(r){(r._I||[]).forEach(function(x){var v=x.v||'',m=G[v]=G[v]||{s:{},d:0,p:0,dt:0,pt:0};m.s[r.ID]=1;m.d+=x.due;m.p+=x.pa;if(x.dl&&x.dl<=td){m.dt+=x.due;m.pt+=x.pa}})});
-  var T={s:{},d:0,p:0,dt:0,pt:0},rows=[];
-  ORD.forEach(function(o){var m=G[o[0]];if(!m)return;Object.keys(m.s).forEach(function(k){T.s[k]=1});T.d+=m.d;T.p+=m.p;T.dt+=m.dt;T.pt+=m.pt;rows.push([o[1],Object.keys(m.s).length,fmt(m.d),fmt(m.p),fmt(m.d-m.p),fmt(m.dt),fmt(m.pt),fmt(m.dt-m.pt)])});
-  tbl('vf',['Verification','Students','Total fee','Collected','Pending','Fee till date','Collected till date','Pending till date'],rows,['Total',Object.keys(T.s).length,fmt(T.d),fmt(T.p),fmt(T.d-T.p),fmt(T.dt),fmt(T.pt),fmt(T.dt-T.pt)])}
+/* NEW: Verified / Unverified / Not marked split of the PAID amount (payment-wise). Click a row name to see student-wise details. */
+var CURA=[],VUK='';
+function vfTable(a){CURA=a;var td=today(),T={d:0,v:0,u:0,n:0,dt:0,vt:0,ut:0,nt:0},S={v:{},u:{},n:{}},has=false;
+  a.forEach(function(r){(r._I||[]).forEach(function(x){has=true;T.d+=x.due;T.v+=x.pv;T.u+=x.pu;T.n+=x.pn;
+    if(x.pv>0)S.v[r.ID]=1;if(x.pu>0)S.u[r.ID]=1;if(x.pn>0)S.n[r.ID]=1;
+    if(x.dl&&x.dl<=td){T.dt+=x.due;T.vt+=x.pv;T.ut+=x.pu;T.nt+=x.pn}})});
+  if(!has){$('vf').innerHTML='<tbody><tr><td class="sub">Verification data needs the fee sheet (verify_status_final column).</td></tr></tbody>';$('vu').innerHTML='';return}
+  var pc=function(v,t){return (t?(v/t*100).toFixed(1):'0.0')+'%'},
+  lnk=function(l,k){return '<a style="cursor:pointer;color:var(--cy);font-weight:700" onclick="showVU(\''+k+'\')">'+l+' \u25B8</a>'},
+  row=function(l,k,s){return [l,Object.keys(s).length,fmt(T[k]),pc(T[k],T.d),fmt(T[k+'t']),pc(T[k+'t'],T.dt)]},
+  np=T.d-T.v-T.u-T.n,npt=T.dt-T.vt-T.ut-T.nt,rows=[];
+  rows.push(row(lnk('Verified paid','v'),'v',S.v));rows.push(row(lnk('Unverified paid','u'),'u',S.u));rows.push(row(lnk('Not marked paid','n'),'n',S.n));
+  rows.push(['Not paid yet (pending)','',fmt(np),pc(np,T.d),fmt(npt),pc(npt,T.dt)]);
+  tbl('vf',['Category','Students','Amount (full course)','% of total fee','Amount till date','% of fee till date'],rows,['Total fee',a.length,fmt(T.d),'100%',fmt(T.dt),'100%']);
+  if(VUK)showVU(VUK);else $('vu').innerHTML=''}
+function showVU(k){VUK=k;var nm={v:'Verified',u:'Unverified',n:'Not marked'}[k],L=[],T={d:0,v:0,u:0,n:0};
+  CURA.forEach(function(r){var s={d:0,v:0,u:0,n:0};(r._I||[]).forEach(function(x){s.d+=x.due;s.v+=x.pv;s.u+=x.pu;s.n+=x.pn});
+    if(s[k]>0){L.push({r:r,s:s});T.d+=s.d;T.v+=s.v;T.u+=s.u;T.n+=s.n}});
+  L.sort(function(x,y){return y.s[k]-x.s[k]});
+  var box=$('vu');box.innerHTML='<div class="c" style="margin-bottom:12px"><div class="top" style="margin:0 0 8px"><h3 style="margin:0">'+nm+' paid \u2013 student-wise ('+L.length+' students)</h3><button class="btn g" onclick="VUK=\'\';$(\'vu\').innerHTML=\'\'">Close</button></div><div class="tw"><table id="vut" style="min-width:900px"></table></div></div>';
+  tbl('vut',['Name','ID','Campus','Batch','Total fee','Verified','Unverified','Not marked','Pending',nm+' % of total'],
+   L.slice(0,1000).map(function(x){var s=x.s;return [esc(x.r.Name),esc(x.r.ID),esc(x.r.Campus_Name),esc(x.r.Batch),fmt(s.d),fmt(s.v),fmt(s.u),fmt(s.n),fmt(s.d-s.v-s.u-s.n),(s.d?(s[k]/s.d*100).toFixed(1):0)+'%']}),
+   ['Total','','','',fmt(T.d),fmt(T.v),fmt(T.u),fmt(T.n),fmt(T.d-T.v-T.u-T.n),(T.d?(T[k]/T.d*100).toFixed(1):0)+'%']);sortAll()}
 function reloadVF(){if(RAWD)load(RAWD,RAWL,true)}
 function load(rows,label,keep){RAWD=(rows.length&&rows[0].uols_id!==undefined)?rows:null;RAWL=label;rows=maybeDump(rows);rows=rows.filter(function(r){return r.ID&&r.Name&&r.ID!=='ID'&&String(r.Active_Status).trim().toLowerCase()==='active'});IDX={};rows.forEach(function(r){r.Batch=String(r.Batch==null?'':r.Batch).trim();r.Campus_Name=String(r.Campus_Name==null?'':r.Campus_Name).trim()});rows.forEach(splitYear);;rows.forEach(function(r){var c=cs(r.Batch);IDX[r.ID]=r;if(r._y){var pv=0;for(var k=1;k<c;k++)pv+=num(r['Sem'+k+' Fee Pending']);r['Previous pending']=pv}r._cp=num(r['Sem'+c+' Fee Paid']);r._ce=num(r['Sem'+c+' Fee Pending']);r._cf=r._cp+r._ce});R=rows;if(!keep){MS.oc.length=0;MS.ob.length=0;MS.op.length=0;MS.ov.length=0}$('src').textContent=label;build();draw();fillF();if(pg===2)drawS();if(pg===3)drawF()}
 $('q').oninput=draw;
