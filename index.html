@@ -227,6 +227,8 @@ function maybeDump(rows,asOf){
   rows.forEach(function(r){var m=M[r.user_id]=M[r.user_id]||{},lp=r['Loan Partners'],b=String(r.Admission_Year!==undefined?r.Admission_Year:r.Batch).trim(),n=r.Student_Name||r.Name;
     if(r.Campus_Name&&!m.c)m.c=String(r.Campus_Name).trim();if(/^\d{4}$/.test(b)&&!m.b)m.b=b;if(n&&!m.n)m.n=n;if(r.Active_Status&&!m.s)m.s=r.Active_Status;if(lp&&String(lp).trim()&&!m.l)m.l=String(lp).trim();
     /* FIX: verification filter no longer drops rows, so TOTAL FEE stays the same. Only the PAID amount follows the filter. */
+    /* Verification filter: keep only installments whose verify_status_final (column R) matches. R=0 = unverified amount, R=5 = verified */
+    if(MS.ov.length&&!vfOk(r))return;
     var k=r.uols_id,x=I[k];
     if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||0,due:num(r.post_amount),dl:xd(r.deadline),paid:0,pa:0};
     x.pa+=num(r.paid_amount);                                   /* paid regardless of verification (for the Verified/Unverified table) */
@@ -269,7 +271,7 @@ function vfVal(r){var raw=['verify_final','verify_status_final','verify_status',
   var v=String(raw==null?'':raw).trim().toLowerCase(),n=parseFloat(v);
   if(n===5||v==='verified')return '5';
   if(n===0||v==='unverified'||v==='false')return '0';
-  return num(r.paid_amount)>0?'0':''}
+  return ''}
 function vfOk(r){return MS.ov.indexOf(vfVal(r))>-1}
 /* FIX: this table uses x.pa (paid regardless of the filter) so the Verified / Unverified split never changes when you click the filter */
 function vfTable(a){var td=today(),G={},ORD=[['5','Verified'],['0','Unverified'],['','Not marked']];
