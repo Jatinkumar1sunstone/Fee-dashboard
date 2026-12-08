@@ -127,8 +127,8 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c" style="margin-bottom:12px"><h3>Fee header-wise (Sunstone / Year / other installments; Year split into semesters)</h3><div class="tw"><table id="hd" style="min-width:900px"></table></div></div>
 <div class="g2"><div class="c"><h3>Semester-wise (total)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="sm"></div></div>
 <div class="c"><h3>Batch x Semester pending</h3><div class="tw"><table id="bs" style="min-width:560px"></table></div></div></div>
-<div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0">Top pending students</h3><input id="q" placeholder="Search by name or ID"></div>
-<div class="tw"><table><thead><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
+<div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0" id="tp_h">Top pending students</h3><input id="q" placeholder="Search by name or ID"></div>
+<div class="tw"><table><thead id="tp_th"><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
 <div id="pg2" hidden>
 <div class="fl"><input id="s_q" placeholder="Search by name or ID" oninput="drawS()"><span id="s_c"></span><span id="s_b"></span><span id="s_r"></span><span id="s_h"></span>
 <span class="sub" style="align-self:center">Promise date:</span><input type="date" id="s_a" onchange="drawS()"><span class="sub" style="align-self:center">to</span><input type="date" id="s_e" onchange="drawS()">
@@ -215,8 +215,16 @@ MT('ln','Loan type',lg,['Self Pay','Bank Loan','DRCC','Sunstone Loan'].filter(fu
 var sh=['Batch'];for(var i=1;i<=8;i++)sh.push('Sem '+i+' pending');sh.push('Total pending');
 var brow=function(n,g){var r=[n];for(var i=1;i<=8;i++)r.push(fmt(sum(g,'Sem'+i+' Fee Pending')));r.push(fmt(sum(g,'Total Fee Pending')));return r};
 tbl('bs',sh,Object.keys(bg).sort().map(function(n){return brow(n,bg[n])}),brow('Total',a));hdrTable(a);cbTable(a);vfTable(a);
-var t=$('q').value.toLowerCase();
-var top=a.filter(function(r){return num(r['Total Fee Pending Till Date'])>0&&(!t||(String(r.Name)+String(r.ID)).toLowerCase().indexOf(t)>-1)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])}).slice(0,50);
+var t=$('q').value.toLowerCase(),srch=function(r){return !t||(String(r.Name)+String(r.ID)).toLowerCase().indexOf(t)>-1};
+/* Verification filter on: list students by their Verified / Unverified collected amount (Column R = 5 / 0) */
+if(MS.ov.length){var vl=MS.ov.length===2?'Verified + Unverified':(MS.ov[0]==='5'?'Verified':'Unverified');
+  var vs=a.filter(function(r){return num(r['Total Fee Paid'])>0&&srch(r)}).sort(function(x,y){return num(y['Total Fee Paid'])-num(x['Total Fee Paid'])});
+  $('tp_h').textContent=vl+' amount, student-wise ('+vs.length.toLocaleString('en-IN')+' students · '+fmt(sum(vs,'Total Fee Paid'))+')';
+  $('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>'+vl+' collected (total)</th><th>'+vl+' collected (till date)</th><th>Total collected (all)</th><th>Pending till date</th></tr>';
+  $('tb').innerHTML=vs.slice(0,500).map(function(r){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td><b>'+fmt(num(r['Total Fee Paid']))+'</b></td><td>'+fmt(num(r['Total Fee Paid Till Date']))+'</td><td>'+fmt(num(r._pa))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td></tr>'}).join('')||'<tr><td colspan="8" class="sub">No '+vl.toLowerCase()+' payments for these filters</td></tr>';
+  sortAll();return}
+$('tp_h').textContent='Top pending students';$('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th></tr>';
+var top=a.filter(function(r){return num(r['Total Fee Pending Till Date'])>0&&srch(r)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])}).slice(0,50);
 $('tb').innerHTML=top.map(function(r){return '<tr><td>'+(r.Name||'')+'</td><td>'+(r.ID||'')+'</td><td>'+(r.Campus_Name||'')+'</td><td>'+(r.Batch||'')+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+fmt(r._ce)+'</td><td>'+fmt(num(r['Previous pending']))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="sub">No students found</td></tr>';sortAll()}
 function cs(b){var d=new Date(),s=(d.getFullYear()-num(b))*2+(d.getMonth()>=7?1:0);return Math.min(8,Math.max(1,s))}
 /* Fee dump (raw payment dump OR the installment-wise sheet export) -> one row per student. Runs only if rows have "uols_id". */
