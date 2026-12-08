@@ -227,22 +227,20 @@ function maybeDump(rows,asOf){
   rows.forEach(function(r){var m=M[r.user_id]=M[r.user_id]||{},lp=r['Loan Partners'],b=String(r.Admission_Year!==undefined?r.Admission_Year:r.Batch).trim(),n=r.Student_Name||r.Name;
     if(r.Campus_Name&&!m.c)m.c=String(r.Campus_Name).trim();if(/^\d{4}$/.test(b)&&!m.b)m.b=b;if(n&&!m.n)m.n=n;if(r.Active_Status&&!m.s)m.s=r.Active_Status;if(lp&&String(lp).trim()&&!m.l)m.l=String(lp).trim();
     /* FIX: verification filter no longer drops rows, so TOTAL FEE stays the same. Only the PAID amount follows the filter. */
-    /* Verification filter: keep only installments whose verify_status_final (column R) matches. R=0 = unverified amount, R=5 = verified */
-    if(MS.ov.length&&!vfOk(r))return;
     var k=r.uols_id,x=I[k];
     if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||0,due:num(r.post_amount),dl:xd(r.deadline),paid:0,pa:0};
     x.pa+=num(r.paid_amount);                                   /* paid regardless of verification (for the Verified/Unverified table) */
     if(!MS.ov.length||vfOk(r))x.paid+=num(r.paid_amount)});     /* paid counted in the dashboard (follows the verification filter) */
   Object.keys(I).forEach(function(k){var x=I[k],m=M[x.u];if(!m.c||!m.b)return;/* students without campus/batch are not active students */
-    var p=Math.max(0,Math.min(x.paid,x.due)),q=x.due-p,
+    var p=Math.max(0,Math.min(x.paid,x.due)),pa=Math.max(0,Math.min(x.pa,x.due)),q=x.due-pa,/* FIX: pending = fee - ALL money received (verified + unverified); only Collected follows the filter */
     o=S[x.u]=S[x.u]||{Batch:m.b,ID:x.u,Name:m.n||('User '+x.u),Campus_Name:m.c,Active_Status:m.s||'Active','Loan Partners':m.l||'','Total Fee':0,'Total Fee Paid':0,'Total Fee Pending':0,'Total Fee Till Date':0,'Total Fee Paid Till Date':0,'Total Fee Pending Till Date':0,'Previous pending':0,_I:[]};
     o._I.push({v:x.v,h:x.h,sem:x.sem,due:x.due,paid:p,pa:Math.max(0,Math.min(x.pa,x.due)),dl:x.dl});
     /* FIX: paid is capped at the installment due (p), so extra / late-fee money in one installment cannot hide pending of another */
-    o['Total Fee']+=x.due;o['Total Fee Paid']+=p;
-    if(x.dl&&x.dl<=td){o['Total Fee Till Date']+=x.due;o['Total Fee Paid Till Date']+=p}
+    o['Total Fee']+=x.due;o['Total Fee Paid']+=p;o._pa=(o._pa||0)+pa;
+    if(x.dl&&x.dl<=td){o['Total Fee Till Date']+=x.due;o['Total Fee Paid Till Date']+=p;o._pat=(o._pat||0)+pa}
     if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' Fee Paid']=(o['Sem'+x.sem+' Fee Paid']||0)+p;o['Sem'+x.sem+' Fee Pending']=(o['Sem'+x.sem+' Fee Pending']||0)+q}});
   return Object.keys(S).map(function(u){var o=S[u],c=cs(o.Batch),pv=0;
-    o['Total Fee Pending']=Math.max(0,o['Total Fee']-o['Total Fee Paid']);o['Total Fee Pending Till Date']=Math.max(0,o['Total Fee Till Date']-o['Total Fee Paid Till Date']);/* pending per student, never negative */
+    o['Total Fee Pending']=Math.max(0,o['Total Fee']-(o._pa||0));o['Total Fee Pending Till Date']=Math.max(0,o['Total Fee Till Date']-(o._pat||0));/* pending per student, never negative */
     for(var i=1;i<=8;i++){o['Sem'+i+' Fee Paid']=o['Sem'+i+' Fee Paid']||0;o['Sem'+i+' Fee Pending']=o['Sem'+i+' Fee Pending']||0;if(i<c)pv+=o['Sem'+i+' Fee Pending']}
     o['Previous pending']=pv;return o})}
 function cbTable(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,d:0,p:0,q:0};m.n++;m.d+=num(r['Total Fee Till Date']);m.p+=num(r['Total Fee Paid Till Date']);m.q+=num(r['Total Fee Pending Till Date'])});
@@ -254,15 +252,15 @@ function cbTable(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Bat
 function hdrTable(a){var td=today(),M={},ORD=[];for(var i=1;i<=8;i++)ORD.push('Sunstone '+i);for(i=1;i<=4;i++)ORD.push('Year '+i);ORD.push('Other');
   var has=a.some(function(r){return r._I});
   if(!has){$('hd').innerHTML='<tbody><tr><td class="sub">Header-wise data needs the raw fee dump (with installment_name). Upload it or load it from the sheet.</td></tr></tbody>';return}
-  var add=function(sid,hd,sem,due,paid,dl){var g=ORD.indexOf(hd)>-1?hd:'Other',k=g+'|'+sem,m=M[k]=M[k]||{g:g,sem:sem,s:{},d:0,p:0,dt:0,pt:0};
-    m.s[sid]=1;m.d+=due;m.p+=paid;if(dl&&dl<=td){m.dt+=due;m.pt+=paid}};
+  var add=function(sid,hd,sem,due,paid,dl,pa){var g=ORD.indexOf(hd)>-1?hd:'Other',k=g+'|'+sem,m=M[k]=M[k]||{g:g,sem:sem,s:{},d:0,p:0,dt:0,pt:0,a:0,at:0};
+    m.s[sid]=1;m.d+=due;m.p+=paid;m.a+=pa;if(dl&&dl<=td){m.dt+=due;m.pt+=paid;m.at+=pa}};
   a.forEach(function(r){(r._I||[]).forEach(function(x){
-    if(/^year\s*\d/i.test(x.h)){var half=x.due/2,p1=Math.min(x.paid,half);add(r.ID,x.h,x.sem,half,p1,x.dl);add(r.ID,x.h,Math.min(8,x.sem+1),half,x.paid-p1,x.dl)}
-    else add(r.ID,x.h,x.sem,x.due,x.paid,x.dl)})});
+    if(/^year\s*\d/i.test(x.h)){var half=x.due/2,p1=Math.min(x.paid,half),a1=Math.min(x.pa,half);add(r.ID,x.h,x.sem,half,p1,x.dl,a1);add(r.ID,x.h,Math.min(8,x.sem+1),half,x.paid-p1,x.dl,x.pa-a1)}
+    else add(r.ID,x.h,x.sem,x.due,x.paid,x.dl,x.pa)})});
   var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return ORD.indexOf(x.g)-ORD.indexOf(y.g)||x.sem-y.sem});
-  var T={d:0,p:0,dt:0,pt:0};
-  var rows=L.map(function(m){T.d+=m.d;T.p+=m.p;T.dt+=m.dt;T.pt+=m.pt;return[m.g+' · Sem '+(m.sem||'-'),Object.keys(m.s).length,fmt(m.d),fmt(m.p),fmt(m.d-m.p),fmt(m.dt),fmt(m.pt),fmt(m.dt-m.pt)]});
-  tbl('hd',['Fee header · Semester','Students','Total fee','Collected','Pending','Fee till date','Collected till date','Pending till date'],rows,['Total','',fmt(T.d),fmt(T.p),fmt(T.d-T.p),fmt(T.dt),fmt(T.pt),fmt(T.dt-T.pt)])}
+  var T={d:0,p:0,dt:0,pt:0,a:0,at:0};
+  var rows=L.map(function(m){T.d+=m.d;T.p+=m.p;T.dt+=m.dt;T.pt+=m.pt;T.a+=m.a;T.at+=m.at;return[m.g+' · Sem '+(m.sem||'-'),Object.keys(m.s).length,fmt(m.d),fmt(m.p),fmt(m.d-m.a),fmt(m.dt),fmt(m.pt),fmt(m.dt-m.at)]});
+  tbl('hd',['Fee header · Semester','Students','Total fee','Collected','Pending','Fee till date','Collected till date','Pending till date'],rows,['Total','',fmt(T.d),fmt(T.p),fmt(T.d-T.a),fmt(T.dt),fmt(T.pt),fmt(T.dt-T.at)])}
 /* ---- verified / unverified filter (verify_status_final: 5 = verified, 0 = unverified) ---- */
 var RAWD=null,RAWL='';
 /* FIX: 0 / blank / "0.0" / any column name. A payment that is NOT verified (5) counts as Unverified,
@@ -329,9 +327,9 @@ function fillF(){var u=function(k){return Array.from(new Set(R.map(function(r){r
   $('f_r').innerHTML=msHtml('fr','All dispositions',REASONS)}
 function clrS(){['sc','sb','sr','sh'].forEach(function(k){MS[k].length=0});$('s_q').value='';$('s_a').value='';$('s_e').value='';$('s_p').value='due';fillF();drawS()}
 /* Per-student fee header-wise split (installments due till date; Year split into 2 semesters 50/50) */
-function feeRows(r){if(!r||!r._I)return null;var td=today(),L=[],add=function(h,s,d,p){if(d>0)L.push({h:h,s:s,d:d,p:p,q:Math.max(0,d-p),k:h+' · Sem '+(s||'-')})};
+function feeRows(r){if(!r||!r._I)return null;var td=today(),L=[],add=function(h,s,d,p,a){if(d>0)L.push({h:h,s:s,d:d,p:p,q:Math.max(0,d-(a==null?p:a)),k:h+' · Sem '+(s||'-')})};
   r._I.forEach(function(x){if(!x.dl||x.dl>td)return;
-    if(/^year\s*\d/i.test(x.h)){var half=x.due/2,p1=Math.min(x.paid,half);add(x.h,x.sem,half,p1);add(x.h,Math.min(8,x.sem+1),half,x.paid-p1)}else add(x.h,x.sem,x.due,x.paid)});
+    if(/^year\s*\d/i.test(x.h)){var half=x.due/2,p1=Math.min(x.paid,half),a1=Math.min(x.pa,half);add(x.h,x.sem,half,p1,a1);add(x.h,Math.min(8,x.sem+1),half,x.paid-p1,x.pa-a1)}else add(x.h,x.sem,x.due,x.paid,x.pa)});
   L.sort(function(a,b){return a.s-b.s||a.h.localeCompare(b.h,undefined,{numeric:true})});return L}
 function hdrPend(r,k){var L=feeRows(r)||[];for(var i=0;i<L.length;i++)if(L[i].k===k)return L[i].q;return 0}
 function cntH(id,k){return DISP.filter(function(d){return String(d.id)===String(id)&&(d.header||'')===k}).length}
