@@ -248,10 +248,10 @@ tbl('bs',sh,Object.keys(bg).sort().map(function(n){return brow(n,bg[n])}),brow('
 var t=$('q').value.toLowerCase(),srch=function(r){return !t||(String(r.Name)+String(r.ID)).toLowerCase().indexOf(t)>-1};
 /* A status / funnel tile was clicked: list exactly those students */
 if(TF){var tl=TFL[TF],ts=a.filter(function(r){return r._tf&&r._tf.indexOf(TF)>-1&&srch(r)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])||num(y['Total Fee Till Date'])-num(x['Total Fee Till Date'])});
-  var SC=semCols(ts);TOPX={name:tl.toLowerCase().replace(/\W+/g,'-')+'.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','% paid'].concat(SC.csvHead),rows:ts.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),Math.round(r._rc),Math.round(num(r['Total Fee Pending Till Date'])),r._pc.toFixed(1)+'%'].concat(SC.csv(j))})};
+  var SC=semCols(ts);TOPX={name:tl.toLowerCase().replace(/\W+/g,'-')+'.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','% paid','Received (all)','Verified','Unverified'].concat(SC.csvHead),rows:ts.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),Math.round(r._rc),Math.round(num(r['Total Fee Pending Till Date'])),r._pc.toFixed(1)+'%',RN((r._rv||0)+(r._ru||0)),RN(r._rv),RN(r._ru)].concat(SC.csv(j))})};
   $('tp_h').innerHTML=esc(tl)+' ('+ts.length.toLocaleString('en-IN')+' students) <button class="btn g" style="padding:3px 10px;font-size:11px" onclick="setTF(null)">Show all / clear</button>';
-  $('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending till date</th><th>% paid</th>'+SC.head+'<th></th></tr>';
-  $('tb').innerHTML=ts.slice(0,1000).map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(r._rc)+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+r._pc.toFixed(1)+'%</td>'+SC.cells(j)+'<td>'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="30" class="sub">No students</td></tr>';
+  $('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending till date</th><th>% paid</th><th>Received (all)</th><th>Verified</th><th>Unverified</th>'+SC.head+'<th></th></tr>';
+  $('tb').innerHTML=ts.slice(0,1000).map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(r._rc)+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+r._pc.toFixed(1)+'%</td>'+'<td>'+fmt((r._rv||0)+(r._ru||0))+'</td><td style="color:#15803d">'+fmt(r._rv||0)+'</td><td style="color:#d97706">'+fmt(r._ru||0)+'</td>'+SC.cells(j)+'<td>'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="30" class="sub">No students</td></tr>';
   sortAll();return}
 /* Verification filter on: list students by their Verified / Unverified collected amount (Column R = 5 / 0) */
 if(MS.ov.length){var vl=MS.ov.length===2?'Verified + Unverified':(MS.ov[0]==='5'?'Verified':'Unverified');
@@ -264,9 +264,9 @@ if(MS.ov.length){var vl=MS.ov.length===2?'Verified + Unverified':(MS.ov[0]==='5'
 $('tp_h').textContent='Top pending students';
 var allp=a.filter(function(r){return num(r['Total Fee Pending Till Date'])>0&&srch(r)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])}),top=allp.slice(0,50);
 var SC=semCols(allp);
-$('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th>'+SC.head+'<th></th></tr>';
-TOPX={name:'pending-students.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','Cur sem pending','Previous sem pending'].concat(SC.csvHead),rows:allp.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),Math.round(num(r['Total Fee Till Date'])-num(r['Total Fee Pending Till Date'])),Math.round(num(r['Total Fee Pending Till Date'])),Math.round(num(r._ce)),Math.round(num(r['Previous pending']))].concat(SC.csv(j))})};
-$('tb').innerHTML=top.map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(num(r['Total Fee Till Date'])-num(r['Total Fee Pending Till Date']))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+fmt(r._ce)+'</td><td>'+fmt(num(r['Previous pending']))+'</td>'+SC.cells(j)+'<td>'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="20" class="sub">No students found</td></tr>';sortAll()}
+$('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th><th>Received (all)</th><th>Verified</th><th>Unverified</th>'+SC.head+'<th></th></tr>';
+TOPX={name:'pending-students.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','Cur sem pending','Previous sem pending','Received (all)','Verified','Unverified'].concat(SC.csvHead),rows:allp.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),Math.round(num(r['Total Fee Till Date'])-num(r['Total Fee Pending Till Date'])),Math.round(num(r['Total Fee Pending Till Date'])),Math.round(num(r._ce)),Math.round(num(r['Previous pending'])),RN((r._rv||0)+(r._ru||0)),RN(r._rv),RN(r._ru)].concat(SC.csv(j))})};
+$('tb').innerHTML=top.map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(num(r['Total Fee Till Date'])-num(r['Total Fee Pending Till Date']))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+fmt(r._ce)+'</td><td>'+fmt(num(r['Previous pending']))+'</td>'+'<td>'+fmt((r._rv||0)+(r._ru||0))+'</td><td style="color:#15803d">'+fmt(r._rv||0)+'</td><td style="color:#d97706">'+fmt(r._ru||0)+'</td>'+SC.cells(j)+'<td>'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="20" class="sub">No students found</td></tr>';sortAll()}
 function cs(b){var d=new Date(),s=(d.getFullYear()-num(b))*2+(d.getMonth()>=7?1:0);return Math.min(8,Math.max(1,s))}
 /* Fee dump (raw payment dump OR the installment-wise sheet export) -> one row per student. Runs only if rows have "uols_id". */
 function xd(v){var s=String(v==null?'':v).trim();if(/^\d{5}(\.\d+)?$/.test(s))return new Date(Date.UTC(1899,11,30)+Math.floor(parseFloat(s))*864e5).toISOString().slice(0,10);return s.slice(0,10)}
@@ -290,7 +290,7 @@ function maybeDump(rows,asOf){
     var pdu=x.adj,pp=Math.min(p,pdu),ppa=Math.min(pa,pdu);o._pdue=(o._pdue||0)+pdu;o._ppa=(o._ppa||0)+ppa;
     if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' PPaid']=(o['Sem'+x.sem+' PPaid']||0)+pp;o['Sem'+x.sem+' PPend']=(o['Sem'+x.sem+' PPend']||0)+Math.max(0,pdu-ppa)}
     /* FIX: paid is capped at the installment due (p), so extra / late-fee money in one installment cannot hide pending of another */
-    o['Total Fee']+=x.due;o['Total Fee Paid']+=p;o._pa=(o._pa||0)+pa;
+    o['Total Fee']+=x.due;o['Total Fee Paid']+=p;o._pa=(o._pa||0)+pa;var rv=Math.max(0,Math.min(x.pv,x.due)),ra=Math.max(rv,Math.min(x.pa,x.due));o._rv=(o._rv||0)+rv;o._ru=(o._ru||0)+(ra-rv);
     if(x.dl&&x.dl<=td){o['Total Fee Till Date']+=x.due;o['Total Fee Paid Till Date']+=p;o._pat=(o._pat||0)+pa}
     if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' Fee Paid']=(o['Sem'+x.sem+' Fee Paid']||0)+p;o['Sem'+x.sem+' Fee Pending']=(o['Sem'+x.sem+' Fee Pending']||0)+q}});
   return Object.keys(S).map(function(u){var o=S[u],c=cs(o.Batch),pv=0;
@@ -516,8 +516,17 @@ function lineChart(days,series){var W=960,H=330,ml=78,mr=20,mt=16,mb=44,n=days.l
   for(var k=0;k<=5;k++){var v=mx*k/5,y=Y(v);o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="#e3e9f2"/><text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#6b7a99">'+fmt(v)+'</text>'}
   var st=Math.max(1,Math.ceil(n/14));days.forEach(function(d,i){if(i%st===0||i===n-1)o+='<text x="'+X(i)+'" y="'+(H-mb+18)+'" text-anchor="middle" font-size="11" fill="#6b7a99">'+d.slice(8)+'/'+d.slice(5,7)+'</text>'});
   series.forEach(function(s){var pts=s.vals.map(function(v,i){return X(i)+','+Y(v)});o+='<polyline fill="none" stroke="'+s.c+'" stroke-width="2.5" stroke-linejoin="round" points="'+pts.join(' ')+'"/>';
-    if(n<=62)s.vals.forEach(function(v,i){o+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(n<=31?3.5:2.5)+'" fill="'+s.c+'"><title>'+days[i]+' · '+s.n+': ₹'+Math.round(v).toLocaleString('en-IN')+'</title></circle>'})});
-  return o+'</svg>'}
+    if(n<=62)s.vals.forEach(function(v,i){o+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(n<=31?3.5:2.5)+'" fill="'+s.c+'" style="cursor:pointer" onclick="ptSel('+i+')"><title>'+days[i]+' · '+s.n+': ₹'+Math.round(v).toLocaleString('en-IN')+'</title></circle>'})});
+  CPT={days:days,series:series,x:[]};
+  var bw=n<2?(W-ml-mr):(W-ml-mr)/(n-1);
+  days.forEach(function(d,i){CPT.x.push(X(i));o+='<rect x="'+(X(i)-bw/2)+'" y="'+mt+'" width="'+bw+'" height="'+(H-mt-mb)+'" fill="transparent" style="cursor:pointer" onclick="ptSel('+i+')"/>'});
+  o+='<line id="c_gl" x1="0" x2="0" y1="'+mt+'" y2="'+(H-mb)+'" stroke="#94a3b8" stroke-dasharray="4 3" style="display:none;pointer-events:none"/>';
+  return o+'</svg><div id="c_tip" class="sub" style="margin:6px 0 0 8px;font-size:13px">Click any point or day on the graph to see the exact amount.</div>'}
+var CPT=null;
+function ptSel(i){if(!CPT)return;var P=CPT,N=function(v){return '\u20B9'+Math.round(v).toLocaleString('en-IN')},d=P.days[i],
+  gl=document.getElementById('c_gl'),tp=document.getElementById('c_tip');
+  if(gl){gl.setAttribute('x1',P.x[i]);gl.setAttribute('x2',P.x[i]);gl.style.display=''}
+  if(tp)tp.innerHTML='<b>'+d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'</b> &nbsp; '+P.series.map(function(s){return '<span style="color:'+s.c+'">\u25CF</span> '+esc(s.n)+': <b>'+N(s.vals[i])+'</b>'}).join(' &nbsp; ')}
 function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'01';$('c_b').value=t;$('c_m').value=t.slice(0,7)}
   var a0=$('c_a').value,b0=$('c_b').value,cv=$('c_v').checked,cu=$('c_u').checked,cc=MS.cc;
   $('c_note').textContent=FTDERR?(FTDERR==='unknown action'?'Collections need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load collections ('+FTDERR+').'):(FTD.length?'':'No collection data loaded yet.');
@@ -548,6 +557,7 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   sortAll()}
 function expC(){if(!CROWS.rows||!CROWS.rows.length){alert('No data');return}dl('collection-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',CROWS.head,CROWS.rows)}
 /* Overview student list -> CSV (all matching students, not only the ones shown on screen) */
+var RN=function(v){return Math.round(num(v))};
 function expT(){if(!TOPX||!TOPX.rows.length){alert('No students to download');return}dl(TOPX.name,TOPX.head,TOPX.rows)}
 function dl(name,head,rows){var q=function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'};var t=[head].concat(rows).map(function(r){return r.map(q).join(',')}).join('\n');var b=new Blob(['\ufeff'+t],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function expS(){dl('students-disposition.csv',['Name','ID','Campus','Batch','Pending till date','Cur sem pending','Previous pending','Reason','Promise date','Note'],LS.map(function(r){var l=latest(r.ID)||{};return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Pending Till Date'])),Math.round(r._ce),Math.round(num(r['Previous pending'])),l.reason||'',l.promise_date||'',l.note||'']}))}
