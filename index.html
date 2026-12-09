@@ -97,6 +97,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 .tw th{cursor:pointer;user-select:none}.tw th.asc::after{content:' \25B2';font-size:9px}.tw th.desc::after{content:' \25BC';font-size:9px}
 #s_n b{color:var(--tx)}
 #k2 .c .v small{font-size:12px;font-weight:600;color:var(--mu);margin-left:6px}
+#c_k .c{border-left:4px solid var(--cy)}#c_k .c .v small{font-size:12px;font-weight:600;color:var(--mu);margin-left:6px}
 .fsb{height:10px;border-radius:5px;background:#f87171;min-width:2px}
 
 /* loader */
@@ -115,7 +116,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="top"><div><h1>Fees Dashboard <span class="sub">(Active students only)</span></h1><div class="sub" id="src">Loading...</div></div>
 <div><button class="btn adm" onclick="document.getElementById('f').click()">Upload CSV</button>
 <button class="btn g adm" onclick="demo()">Demo data</button><button class="btn g" onclick="refresh()">Refresh</button> <span class="sub" id="who"></span> <button class="btn g" onclick="signout()">Sign out</button><input type="file" id="f" accept=".csv" hidden></div></div>
-<div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Overview</button><button class="tab" id="t2" onclick="go(2)">Students &amp; Disposition</button><button class="tab" id="t3" onclick="go(3)">Follow-ups (promise dates)</button></div>
+<div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Overview</button><button class="tab" id="t2" onclick="go(2)">Students &amp; Disposition</button><button class="tab" id="t3" onclick="go(3)">Follow-ups (promise dates)</button><button class="tab" id="t4" onclick="go(4)">Collections (daily)</button></div>
 <div class="sub" id="dnote" style="margin:-4px 0 10px"></div>
 <div id="pg1"><div class="fl" id="fl"></div>
 <div id="k2" style="margin-bottom:14px"></div>
@@ -144,6 +145,21 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div id="f_k"></div>
 <div class="c" style="margin-bottom:12px"><h3>Date-wise promises</h3><div class="tw"><table id="f_d" style="min-width:560px"></table></div></div>
 <div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0">What students promised</h3><button class="btn" onclick="expF()">Download CSV</button></div><div class="tw"><table style="min-width:1300px"><thead><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Promise date</th><th>Reason</th><th>Fee header</th><th>Pending (then)</th><th>Pending (now)</th><th>Paid since</th><th>Status</th><th>Note</th><th>Logged by</th><th></th></tr></thead><tbody id="f_t"></tbody></table></div></div></div>
+<div id="pg4" hidden>
+<div class="sub" id="c_note" style="margin-bottom:8px"></div>
+<div id="c_k"></div>
+<div class="fl" style="align-items:center">
+<button class="btn g" onclick="preset('today')">Today</button><button class="btn g" onclick="preset('yest')">Yesterday</button><button class="btn g" onclick="preset('7d')">Last 7 days</button><button class="btn g" onclick="preset('mtd')">This month</button><button class="btn g" onclick="preset('lm')">Last month</button>
+<span class="sub">Month:</span><input type="month" id="c_m" onchange="setMonth(this.value)">
+<span class="sub">From</span><input type="date" id="c_a" onchange="drawC()"><span class="sub">to</span><input type="date" id="c_b" onchange="drawC()">
+<span id="c_c"></span>
+<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_v" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#16a34a">Verified</b></label>
+<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_u" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#f97316">Unverified</b></label>
+<button class="btn" onclick="expC()">Download CSV</button></div>
+<div class="c" style="margin-bottom:12px"><h3>Daily collection</h3><div class="lg" id="c_lg"></div><div id="c_g"></div></div>
+<div class="g2"><div class="c"><h3>Day-wise collection</h3><div class="tw" style="max-height:440px;overflow:auto"><table id="c_t" style="min-width:420px"></table></div></div>
+<div class="c"><h3>Campus-wise collection (selected range)</h3><div class="tw"><table id="c_cm" style="min-width:420px"></table></div></div></div>
+</div>
 <div id="md"><div class="box"><h3 id="m_t" style="margin-bottom:4px"></h3><div class="sub" id="m_i" style="margin-bottom:10px"></div><div id="m_b" style="margin-bottom:12px;max-height:230px;overflow:auto"></div>
 <div class="sub" style="font-weight:700;color:var(--tx)">Add a new disposition</div><div id="m_f" class="sub" style="margin:4px 0 2px"></div><select id="m_r"><option value="">Select reason</option><option>Promised to pay (gave a date)</option><option>Loan in process</option><option>Discussed with parents</option><option>Waiting for scholarship / refund</option><option>Not picking up calls</option><option>Refused to pay fees</option><option>Financial problem</option><option>Other</option></select>
 <div class="sub">Date the student promised to pay by (promise date)</div><input type="date" id="m_d"><input id="m_n" placeholder="Note (optional)">
@@ -153,7 +169,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-var R=[],MS={ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op};
+var R=[],MS={ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op};
 var num=function(v){var n=parseFloat(String(v==null?'':v).replace(/[₹,\s]/g,''));return isNaN(n)?0:n};
 var fmt=function(n){n=Math.round(n);return '₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' L':n.toLocaleString('en-IN'))};
 var $=function(i){return document.getElementById(i)};
@@ -167,7 +183,7 @@ $(el).innerHTML=rows.map(function(r){var t=r.a+r.b;return '<div class="r"><div c
 function single(el,rows){var mx=Math.max.apply(null,rows.map(function(r){return r.v}).concat([1]));
 $(el).innerHTML=rows.map(function(r){return '<div class="r"><div class="n" title="'+r.n+'">'+r.n+'</div><div class="bar"><i class="o" style="width:'+(r.v/mx*100)+'%"></i></div><div>'+fmt(r.v)+'</div></div>'}).join('')||'<div class="sub">No data</div>'}
 /* ---- multi-select filters ---- */
-var MSLAB={},MSTXT={},MSCB={ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()}};
+var MSLAB={},MSTXT={},MSCB={ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()},cc:function(){drawC()}};
 function msText(id){var s=MS[id];return !s.length?MSLAB[id]:(s.length===1?(MSTXT[id][s[0]]||s[0]):MSLAB[id].replace(/^All /,'')+': '+s.length+' selected')}
 function msHtml(id,label,opts){var s=MS[id],L=opts.map(function(o){return Array.isArray(o)?o:[o,o]});MSLAB[id]=label;MSTXT[id]={};L.forEach(function(o){MSTXT[id][o[0]]=o[1]});
   for(var i=s.length-1;i>=0;i--)if(!MSTXT[id].hasOwnProperty(s[i]))s.splice(i,1);
@@ -331,14 +347,23 @@ load(d,'Showing demo data. Upload your CSV.')}
 var REFRESH_MIN=5,SCOPE='';/* data refreshes automatically every 5 minutes */
 function stamp(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
 function postRaw(body,cb){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.text()}).then(function(t){var j;try{j=JSON.parse(t)}catch(e){cb({ok:false,err:'script error: '+t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,180)});return}cb(j)}).catch(function(){cb({ok:false,err:'network'})})}
-function post(body,cb){var u='',p='';try{u=sessionStorage.getItem('user')||'';p=sessionStorage.getItem('pw')||''}catch(e){}body.email=u;body.pw=p;postRaw(body,cb)}
+/* login + data are kept in this browser (localStorage) for 2 days, so a page refresh does not ask for sign-in again */
+var SESS_KEY='fd_sess',KEEP_MS=2*864e5;
+function sessGet(){try{var o=JSON.parse(localStorage.getItem(SESS_KEY)||'null');if(o&&o.user&&Date.now()-o.ts<KEEP_MS)return o}catch(e){}return null}
+function sessSet(o){try{o.ts=Date.now();localStorage.setItem(SESS_KEY,JSON.stringify(o))}catch(e){}}
+function sessClear(){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('fd_')===0)localStorage.removeItem(k)})}catch(e){}}
+function cacheSet(k,o){var u=(sessGet()||{}).user||'';try{localStorage.setItem('fd_'+k+'_'+u,JSON.stringify({ts:Date.now(),o:o}))}catch(e){try{localStorage.removeItem('fd_'+k+'_'+u)}catch(x){}}}
+function cacheGet(k){var u=(sessGet()||{}).user||'';try{var c=JSON.parse(localStorage.getItem('fd_'+k+'_'+u)||'null');if(c&&Date.now()-c.ts<KEEP_MS)return c}catch(e){}return null}
+function post(body,cb){var s=sessGet()||{};body.email=s.user||'';body.pw=s.pw||'';postRaw(body,cb)}
 function fetchData(quiet,done){post({action:'data'},function(j){
   if(!j.ok){$('src').textContent=quiet?'Refresh failed at '+stamp()+' ('+(j.err||'error')+'). Showing the last loaded data.':'Could not load data ('+(j.err||'error')+'). Check the Apps Script setup.';if(done)done();return}
+  cacheSet('data',{rows:j.rows,skipped:j.skipped});
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(done)done()})}
 function refresh(){if(!API||document.body.classList.contains('locked'))return;
-  ldBegin(2,'Data refresh ho raha hai...');
+  ldBegin(3,'Data refresh ho raha hai...');
   fetchData(true,ldStep);
+  ftdLoad(ldStep);
   dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
 setInterval(refresh,REFRESH_MIN*60000);
 var YEARLY=['ADYPU','VGUJ'];/* these campuses charge fees yearly, not per semester */
@@ -357,7 +382,7 @@ post({action:'disp'},function(j){if(j.ok){DISP=(j.rows||[]).sort(function(a,b){r
 function dSave(row,cb){if(!API){cb(false);return}post({action:'save',row:row},function(j){if(j.ok){row.by=j.by||row.by;DISP.push(row)}cb(!!j.ok)})}
 function latest(id){for(var i=DISP.length-1;i>=0;i--)if(String(DISP[i].id)===String(id))return DISP[i];return null}
 function hist(id){return DISP.filter(function(d){return String(d.id)===String(id)})}
-function go(n){pg=n;[1,2,3].forEach(function(i){$('pg'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n===2)drawS();if(n===3)drawF()}
+function go(n){pg=n;[1,2,3,4].forEach(function(i){$('pg'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n===2)drawS();if(n===3)drawF();if(n===4){fillC();drawC()}}
 var REASONS=['Promised to pay (gave a date)','Loan in process','Discussed with parents','Waiting for scholarship / refund','Not picking up calls','Refused to pay fees','Financial problem','Other'];
 function fillF(){var u=function(k){return Array.from(new Set(R.map(function(r){return r[k]}).filter(Boolean))).sort()};
   $('s_c').innerHTML=msHtml('sc','All campuses',u('Campus_Name'));$('s_b').innerHTML=msHtml('sb','All batches',u('Batch'));
@@ -431,7 +456,7 @@ $('m_i').textContent=r.Campus_Name+' · Batch '+r.Batch+' · Pending till date '
 $('m_f').innerHTML=CURH?'For fee header: <b>'+esc(CURH)+'</b> · pending '+fmt(hdrPend(r,CURH))+' <button class="btn g" style="padding:2px 8px;font-size:11px" onclick="openD(CUR)">Whole student instead</button>':'For the <b>whole student</b>. To log it for one fee header, press Add next to that header below.';$('m_b').innerHTML=feeBreak(r);$('m_r').value='';$('m_n').value='';$('m_d').value='';$('m_e').textContent='';
 renderHist(id);$('m_e').style.color='var(--bad)';$('md').style.display='flex'}
 function closeD(){$('md').style.display='none'}
-function saveD(){$('m_e').style.color='var(--bad)';var re=$('m_r').value;if(!re){$('m_e').textContent='Please select a reason first';return}var r=IDX[CUR],u='';try{u=sessionStorage.getItem('user')||''}catch(e){}
+function saveD(){$('m_e').style.color='var(--bad)';var re=$('m_r').value;if(!re){$('m_e').textContent='Please select a reason first';return}var r=IDX[CUR],u=(sessGet()||{}).user||'';
 var row={ts:Date.now(),id:r.ID,name:r.Name,campus:r.Campus_Name,batch:r.Batch,reason:re,promise_date:$('m_d').value,pending_at_time:CURH?hdrPend(r,CURH):num(r['Total Fee Pending Till Date']),header:CURH,note:$('m_n').value.trim(),by:u};
 $('m_s').disabled=true;dSave(row,function(ok){$('m_s').disabled=false;if(!ok){$('m_e').textContent='Could not save. Check your internet or the Apps Script link.';return}$('m_r').value='';$('m_n').value='';$('m_d').value='';var fin=function(){var kept=DISP.some(function(d){return Number(d.ts)===row.ts});if(!kept){$('m_e').style.color='var(--bad)';$('m_e').textContent='The server did not keep this entry. Check the Apps Script deployment (New version) and the Dispositions tab.'}else{var n=hist(CUR).length;$('m_e').style.color='var(--ok)';$('m_e').textContent='Saved. '+n+' entr'+(n==1?'y':'ies')+' stored for this student. You can add another.'}renderHist(CUR);$('m_b').innerHTML=feeBreak(IDX[CUR]);if(pg===2)drawS();if(pg===3)drawF()};if(API)dLoad(fin);else fin()})}
 var SL={paid:['Paid','g'],part:['Partly paid','y'],np:['Not paid yet','n'],over:['Not paid, date passed','r']};
@@ -449,7 +474,57 @@ var row=function(n,A){var sm=function(f){return A.reduce(function(s,x){return s+
 tbl('f_d',['Promise date','Students','Pending at promise','Received since','Still pending','Paid in full'],Object.keys(g).sort().map(function(k){return row(k,g[k])}),L.length?row('Total',L):null);
 $('f_t').innerHTML=L.map(function(x){var r=x.r,d=x.d,s=SL[x.st.s];return'<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+esc(d.promise_date)+'</td><td>'+esc(d.reason)+'</td><td>'+esc(d.header||'Overall')+'</td><td>'+fmt(x.st.at)+'</td><td class="bad">'+fmt(x.st.cur)+'</td><td>'+fmt(x.st.pd)+'</td><td><span class="b '+s[1]+'">'+s[0]+'</span></td><td>'+esc(d.note||'')+'</td><td>'+esc(d.by||'')+'</td><td><button class="btn g" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">Open</button></td></tr>'}).join('')||'<tr><td colspan="14" class="sub">No promises found. Add a disposition from the Students page.</td></tr>';sortAll()}
 
-var LS=[],LF=[],TOPX=null;
+var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
+/* ================= Collections (daily) ================= */
+function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
+  return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m}}
+function ftdLoad(cb){post({action:'ftd'},function(j){if(j.ok){FTD=(j.rows||[]).map(normF);FTDERR='';cacheSet('ftd',j.rows||[])}else FTDERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
+function fillC(){var u=Array.from(new Set(FTD.map(function(r){return r.c}).filter(Boolean))).sort();$('c_c').innerHTML=msHtml('cc','All campuses',u)}
+function addD(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function setR(a,b){$('c_a').value=a;$('c_b').value=b;$('c_m').value=a.slice(0,7)===b.slice(0,7)?a.slice(0,7):'';drawC()}
+function monthEnd(m){var y=+m.slice(0,4),mo=+m.slice(5,7);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)}
+function setMonth(m){if(!m)return;var t=today(),e=monthEnd(m);setR(m+'-01',e>t&&m===t.slice(0,7)?t:e)}
+function preset(k){var t=today(),m=t.slice(0,7);
+  if(k==='today')setR(t,t);else if(k==='yest'){var y=addD(t,-1);setR(y,y)}else if(k==='7d')setR(addD(t,-6),t);
+  else if(k==='mtd')setR(m+'-01',t);else if(k==='lm'){var lm=addD(m+'-01',-1).slice(0,7);setR(lm+'-01',monthEnd(lm))}}
+function agg(L){var o={v:0,u:0,t:0,p:{}};L.forEach(function(r){o.v+=r.v;o.u+=r.u;o.t+=r.t;o.p[r.pid]=1});o.n=Object.keys(o.p).length;return o}
+function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log(v)/Math.LN10)),n=v/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function lineChart(days,series){var W=960,H=330,ml=78,mr=20,mt=16,mb=44,n=days.length,mx=niceMax(Math.max.apply(null,series.reduce(function(a,s){return a.concat(s.vals)},[0]))),
+  X=function(i){return n<2?ml+(W-ml-mr)/2:ml+i/(n-1)*(W-ml-mr)},Y=function(v){return mt+(1-v/mx)*(H-mt-mb)},o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" font-family="inherit">';
+  for(var k=0;k<=5;k++){var v=mx*k/5,y=Y(v);o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="#e3e9f2"/><text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#6b7a99">'+fmt(v)+'</text>'}
+  var st=Math.max(1,Math.ceil(n/14));days.forEach(function(d,i){if(i%st===0||i===n-1)o+='<text x="'+X(i)+'" y="'+(H-mb+18)+'" text-anchor="middle" font-size="11" fill="#6b7a99">'+d.slice(8)+'/'+d.slice(5,7)+'</text>'});
+  series.forEach(function(s){var pts=s.vals.map(function(v,i){return X(i)+','+Y(v)});o+='<polyline fill="none" stroke="'+s.c+'" stroke-width="2.5" stroke-linejoin="round" points="'+pts.join(' ')+'"/>';
+    if(n<=62)s.vals.forEach(function(v,i){o+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+(n<=31?3.5:2.5)+'" fill="'+s.c+'"><title>'+days[i]+' · '+s.n+': ₹'+Math.round(v).toLocaleString('en-IN')+'</title></circle>'})});
+  return o+'</svg>'}
+function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'01';$('c_b').value=t;$('c_m').value=t.slice(0,7)}
+  var a0=$('c_a').value,b0=$('c_b').value,cv=$('c_v').checked,cu=$('c_u').checked,cc=MS.cc;
+  $('c_note').textContent=FTDERR?(FTDERR==='unknown action'?'Collections need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load collections ('+FTDERR+').'):(FTD.length?'':'No collection data loaded yet.');
+  var base=FTD.filter(function(r){return!cc.length||cc.indexOf(r.c)>-1}),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
+  var kc=function(l,v,sm){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+v+(sm?' <small>'+sm+'</small>':'')+'</div></div>'},
+      grp=function(title,g){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Verified',fmt(g.v))+kc('Unverified',fmt(g.u))+kc('Total collected',fmt(g.t))+kc('Payments',g.n.toLocaleString('en-IN'))+'</div>'};
+  var td=agg(base.filter(function(r){return r.d===t})),mt=agg(base.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
+      rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
+  var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
+  $('c_k').innerHTML=grp('Today\'s collection (FTD) · '+t+(td.t===0&&last?' <span class="mu" style="text-transform:none">(nothing recorded today yet · latest data: '+last+')</span>':''),td)+grp('This month collection (MTD) · '+t.slice(0,7),mt)+
+    '<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
+  /* chart */
+  var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
+  var by={};rg.forEach(function(r){var m=by[r.d]=by[r.d]||{v:0,u:0,p:{}};m.v+=r.v;m.u+=r.u;m.p[r.pid]=1});
+  var S=[];if(cv)S.push({n:'Verified',c:'#16a34a',vals:days.map(function(d){return by[d]?by[d].v:0})});if(cu)S.push({n:'Unverified',c:'#f97316',vals:days.map(function(d){return by[d]?by[d].u:0})});
+  if(cv&&cu)S.push({n:'Total',c:'#0b1f4b',vals:days.map(function(d){return by[d]?by[d].v+by[d].u:0})});
+  $('c_lg').innerHTML=S.map(function(s){return '<b style="background:'+s.c+'"></b>'+s.n}).join('');
+  $('c_g').innerHTML=!days.length?'<div class="sub">Pick a valid date range.</div>':!S.length?'<div class="sub">Tick Verified and/or Unverified.</div>':lineChart(days,S);
+  /* day table + csv */
+  var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'})},head=['Date','Day'].concat(cv?['Verified']:[],cu?['Unverified']:[],['Total','Payments']);
+  var rowsC=days.map(function(d){var m=by[d]||{v:0,u:0,p:{}};return[d,DN(d)].concat(cv?[m.v]:[],cu?[m.u]:[],[(cv?m.v:0)+(cu?m.u:0),Object.keys(m.p).length])});
+  CROWS={head:head,rows:rowsC.map(function(r){return r.map(function(x,i){return i>1?Math.round(x):x})})};
+  var shown=rowsC.filter(function(r){return r[r.length-2]>0||r[r.length-1]>0}).reverse(),tot=['Total',''].concat(cv?[fmt(rg.reduce(function(s,r){return s+r.v},0))]:[],cu?[fmt(rg.reduce(function(s,r){return s+r.u},0))]:[],[fmt(rs),agg(rg).n]);
+  tbl('c_t',head,shown.map(function(r){return r.map(function(x,i){return i>1&&i<r.length-1?fmt(x):x})}),shown.length?tot:null);
+  var cm={};rg.forEach(function(r){var m=cm[r.c||'-']=cm[r.c||'-']||{v:0,u:0,L:[]};m.v+=r.v;m.u+=r.u;m.L.push(r)});
+  var cr=Object.keys(cm).sort(function(x,y){return(cv?cm[y].v:0)+(cu?cm[y].u:0)-(cv?cm[x].v:0)-(cu?cm[x].u:0)});
+  tbl('c_cm',['Campus'].concat(cv?['Verified']:[],cu?['Unverified']:[],['Total','Payments']),cr.map(function(k){var m=cm[k];return[k].concat(cv?[fmt(m.v)]:[],cu?[fmt(m.u)]:[],[fmt((cv?m.v:0)+(cu?m.u:0)),agg(m.L).n])}),cr.length?['Total'].concat(cv?[fmt(rg.reduce(function(s,r){return s+r.v},0))]:[],cu?[fmt(rg.reduce(function(s,r){return s+r.u},0))]:[],[fmt(rs),agg(rg).n]):null);
+  sortAll()}
+function expC(){if(!CROWS.rows||!CROWS.rows.length){alert('No data');return}dl('collection-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',CROWS.head,CROWS.rows)}
 /* Overview student list -> CSV (all matching students, not only the ones shown on screen) */
 function expT(){if(!TOPX||!TOPX.rows.length){alert('No students to download');return}dl(TOPX.name,TOPX.head,TOPX.rows)}
 function dl(name,head,rows){var q=function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'};var t=[head].concat(rows).map(function(r){return r.map(q).join(',')}).join('\n');var b=new Blob(['\ufeff'+t],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -478,15 +553,23 @@ var ROLE='viewer';
 function unlock(j,e){ROLE=j.role;SCOPE=j.scope;document.body.classList.remove('locked');document.getElementById('lg').style.display='none';
 document.getElementById('who').textContent=e+' ('+(ROLE==='admin'?'Admin':'Viewer')+' · '+j.scope+')';
 if(ROLE!=='admin')Array.prototype.forEach.call(document.querySelectorAll('.adm'),function(x){x.hidden=true});
-ldBegin(2,'Data load ho raha hai...');
+var cd=cacheGet('data'),cf=cacheGet('ftd');
+if(cf&&cf.o)FTD=cf.o.map(normF);
+if(cd&&cd.o&&cd.o.rows)load(cd.o.rows,'Saved data from '+new Date(cd.ts).toLocaleString('en-IN')+' · refreshing...',false);
+ldBegin(3,'Data load ho raha hai...');
 fetchData(false,ldStep);
+ftdLoad(ldStep);
 dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
 function signin(){var e=document.getElementById('em').value.trim().toLowerCase(),p=document.getElementById('pw').value,er=document.getElementById('er');
 if(!API){er.textContent='Setup is not finished: the Apps Script link (API) is missing.';return}
 er.textContent='Signing in...';
 postRaw({action:'login',email:e,pw:p},function(j){if(!j.ok){er.textContent=j.err==='network'?'Could not reach the server. Please try again.':'Incorrect email or password, or this email does not have access.';return}
-try{sessionStorage.setItem('user',e);sessionStorage.setItem('pw',p)}catch(x){}unlock(j,e)})}
-function signout(){try{sessionStorage.removeItem('user');sessionStorage.removeItem('pw')}catch(x){}location.reload()}
+sessSet({user:e,pw:p,role:j.role,scope:j.scope});unlock(j,e)})}
+function signout(){sessClear();location.reload()}
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')signin()});
-try{var u0=sessionStorage.getItem('user'),p0=sessionStorage.getItem('pw');if(u0&&p0&&API)postRaw({action:'login',email:u0,pw:p0},function(j){if(j.ok)unlock(j,u0)})}catch(x){}
+(function(){var s=sessGet();if(!s||!API)return;
+  postRaw({action:'login',email:s.user,pw:s.pw},function(j){
+    if(j.ok){sessSet({user:s.user,pw:s.pw,role:j.role,scope:j.scope});unlock(j,s.user)}
+    else if(j.err==='network'){unlock({role:s.role||'viewer',scope:s.scope||''},s.user)}   /* offline: open with the saved data */
+    else sessClear()})})();
 </script></body></html>
