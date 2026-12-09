@@ -199,7 +199,7 @@ function cellVal(td){var v=td.getAttribute('data-v'),t=(v!==null?v:td.textConten
 function applySort(t){var tb=t.tBodies[0];if(!tb)return;var key=t.id||tb.id,st=SORT[key];
   Array.prototype.forEach.call(t.querySelectorAll('thead th'),function(th,i){th.classList.remove('asc','desc');if(st&&st.i===i)th.classList.add(st.d)});
   if(!st)return;
-  Array.prototype.forEach.call(tb.querySelectorAll('tr.sp'),function(r){r.remove()});
+  Array.prototype.forEach.call(tb.querySelectorAll('tr.sp,tr.at'),function(r){r.remove()});Array.prototype.forEach.call(tb.querySelectorAll('button[onclick^="toggleAt"]'),function(b){b.innerHTML='Attendance &#9662;'});
   Array.prototype.forEach.call(tb.querySelectorAll('button[onclick^="toggleSp"]'),function(b){b.innerHTML='Fee split &#9662;'});
   var rows=Array.prototype.slice.call(tb.rows),tot=rows.filter(function(r){return r.classList.contains('tot')}),body=rows.filter(function(r){return !r.classList.contains('tot')&&r.cells.length>1}),dir=st.d==='asc'?1:-1;
   body.sort(function(a,b){var x=cellVal(a.cells[st.i]),y=cellVal(b.cells[st.i]),xe=(x===''||x==='-'),ye=(y===''||y==='-');
@@ -360,7 +360,7 @@ function fetchData(quiet,done){post({action:'data'},function(j){
   cacheSet('data',{rows:j.rows,skipped:j.skipped});
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(done)done()})}
-function refresh(){if(!API||document.body.classList.contains('locked'))return;
+function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(!API||document.body.classList.contains('locked'))return;
   ldBegin(3,'Data refresh ho raha hai...');
   fetchData(true,ldStep);
   ftdLoad(ldStep);
@@ -419,15 +419,37 @@ function semCols(list){var P=list.map(semPaid),Q=list.map(semPend),sc=[],nm=func
    cells:function(j){return sc.map(function(i){var p=P[j][i],q=Q[j][i];return '<td style="color:#15803d">'+(p>0.5?fmt(p):'-')+'</td><td'+(q>0.5?' class="bad"':'')+'>'+(q>0.5?fmt(q):'-')+'</td>'}).join('')},
    csvHead:sc.reduce(function(a,i){return a.concat([nm(i)+' paid',nm(i)+' pending'])},[]),
    csv:function(j){return sc.reduce(function(a,i){return a.concat([Math.round(P[j][i]),Math.round(Q[j][i])])},[])}}}
-function spBtn(r){return r._I?'<button class="btn g" style="padding:3px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="toggleSpO(this)">Fee split &#9662;</button>':''}
+function spBtn(r){return r._I?'<button class="btn g" style="padding:3px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="toggleSpO(this)">Fee split &#9662;</button> '+atBtn(r):atBtn(r)}
+
+/* ---- Attendance (loaded only when someone clicks the button) ---- */
+var ATT=null,ATTERR='',ATTBUSY=false;
+function rowAfter(tr,cls){var n=tr.nextElementSibling;while(n&&(n.className==='sp'||n.className==='at')){if(n.className===cls)return n;n=n.nextElementSibling}return null}
+function atBtn(r){return '<button class="btn g" style="padding:3px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="toggleAt(this)">Attendance &#9662;</button>'}
+function attLoad(cb){if(ATT){cb();return}
+  var c=cacheGet('att');if(c&&c.o){ATT=c.o;cb();return}
+  if(ATTBUSY)return;ATTBUSY=true;
+  post({action:'att'},function(j){ATTBUSY=false;if(j.ok){ATT={};(j.rows||[]).forEach(function(x){ATT[String(x.id)]=x});ATTERR='';cacheSet('att',ATT)}else ATTERR=j.err||'error';cb()})}
+function attCol(v){return v>=85?'#16a34a':v>=75?'#d97706':'#dc2626'}
+function attHtml(id){
+  if(ATTERR&&!ATT)return '<div class="sub">Attendance could not be loaded ('+esc(ATTERR)+'). Redeploy the latest Code.gs (New version) and try again.</div>';
+  var a=ATT&&ATT[String(id)];
+  if(!a)return '<div class="sub">Attendance is not available for this student yet.</div>';
+  var cell=function(lbl,v,big){return '<div style="min-width:'+(big?'120':'78')+'px;padding:8px 12px;border:1px solid #dbe6ef;border-radius:10px;background:#fff"><div class="sub" style="font-size:11px">'+lbl+'</div><div style="font-weight:800;font-size:'+(big?'22':'16')+'px;color:'+(v==null?'#94a3b8':attCol(v))+'">'+(v==null?'-':v.toFixed(1)+'%')+'</div>'+(v==null?'':'<div style="height:5px;border-radius:3px;background:#e5edf4;margin-top:5px"><div style="height:5px;border-radius:3px;width:'+Math.min(100,v)+'%;background:'+attCol(v)+'"></div></div>')+'</div>'};
+  var h='<div style="font-weight:700;margin:2px 0 8px">Attendance</div><div style="display:flex;flex-wrap:wrap;gap:8px">'+cell('Overall',a.o,1);
+  for(var i=0;i<8;i++)if(a.s[i]!=null)h+=cell('Sem '+(i+1),a.s[i]);
+  return h+'</div><div class="sub" style="margin-top:6px;font-size:11px">Green 85%+ &middot; Amber 75-85% &middot; Red below 75%</div>'}
+function toggleAt(b){var tr=b.closest('tr'),nx=rowAfter(tr,'at');
+  if(nx){nx.remove();b.innerHTML='Attendance &#9662;';return}
+  var t=document.createElement('tr');t.className='at';t.innerHTML='<td colspan="40" style="white-space:normal;background:#f8fbfe;padding:10px 16px"><span class="sub">Loading attendance...</span></td>';tr.after(t);b.innerHTML='Attendance &#9652;';
+  attLoad(function(){if(t.parentNode)t.firstChild.innerHTML=attHtml(b.dataset.id)})}
 function pendSplit(r){var L=(feeRows(r)||[]).filter(function(x){return x.q>0.5}),T=L.reduce(function(t,x){t.d+=x.d;t.a+=x.a;t.q+=x.q;return t},{d:0,a:0,q:0}),N=function(v){return Math.round(v).toLocaleString('en-IN')},R_='style="text-align:right"';
   if(!L.length)return '<div class="sub">No pending till date for this student.</div>';
   return '<div style="font-weight:700;margin:2px 0 6px">Where the pending '+fmt(T.q)+' comes from (fee due till date)</div><table style="min-width:0;font-size:12px"><thead><tr><th>Fee header</th><th '+R_+'>Due</th><th '+R_+'>Received</th><th '+R_+'>Pending</th><th '+R_+'>% of pending</th><th style="min-width:160px"></th></tr></thead><tbody>'+
    L.map(function(x){var pc=x.q/T.q*100;return '<tr><td>'+esc(x.k)+'</td><td '+R_+'>'+N(x.d)+'</td><td '+R_+'>'+N(x.a)+'</td><td style="text-align:right;color:#dc2626;font-weight:700">'+N(x.q)+'</td><td '+R_+'>'+pc.toFixed(0)+'%</td><td><div class="fsb" style="width:'+pc+'%"></div></td></tr>'}).join('')+
    '<tr style="font-weight:700;background:#eef6fb"><td>Total</td><td '+R_+'>'+N(T.d)+'</td><td '+R_+'>'+N(T.a)+'</td><td '+R_+'>'+N(T.q)+'</td><td '+R_+'>100%</td><td></td></tr></tbody></table>'}
-function toggleSpO(b){var tr=b.closest('tr'),nx=tr.nextElementSibling;if(nx&&nx.className==='sp'){nx.remove();b.innerHTML='Fee split &#9662;';return}
+function toggleSpO(b){var tr=b.closest('tr'),nx=rowAfter(tr,'sp');if(nx){nx.remove();b.innerHTML='Fee split &#9662;';return}
   var t=document.createElement('tr');t.className='sp';t.innerHTML='<td colspan="40" style="white-space:normal;background:#f8fbfe;padding:10px 16px">'+pendSplit(IDX[b.dataset.id])+'</td>';tr.after(t);b.innerHTML='Fee split &#9652;'}
-function toggleSp(b){var tr=b.closest('tr'),nx=tr.nextElementSibling;if(nx&&nx.className==='sp'){nx.remove();b.textContent='Fee split \u25BE';return}
+function toggleSp(b){var tr=b.closest('tr'),nx=rowAfter(tr,'sp');if(nx){nx.remove();b.textContent='Fee split \u25BE';return}
   var t=document.createElement('tr');t.className='sp';t.innerHTML='<td colspan="10" style="white-space:normal;background:#f8fbfe;padding:10px 16px">'+feeBreak(IDX[b.dataset.id])+'</td>';tr.after(t);b.textContent='Fee split \u25B4'}
 function drawS(){var CNT={},E={};DISP.forEach(function(d){var k=String(d.id);CNT[k]=(CNT[k]||0)+1;(E[k]=E[k]||{})[d.header||'']=d});
 var q=$('s_q').value.toLowerCase(),pp=$('s_p').value,a0=$('s_a').value,b0=$('s_e').value,sc=MS.sc,sb=MS.sb,sr=MS.sr,sh=MS.sh,
@@ -447,7 +469,7 @@ R.forEach(function(r){
 a.sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])});
 LS=a;$('s_n').innerHTML='<b>'+a.length+'</b> students · Amount to collect: <b class="bad">'+fmt(amt)+'</b>'+(act?' <span class="mu">(pending of the matching dispositions)</span>':' <span class="mu">(pending till date)</span>')+(a.length>1000?' · showing top 1000, use filters':'');
 $('s_t').innerHTML=a.slice(0,1000).map(function(r){var l=latest(r.ID),n=CNT[String(r.ID)]||0,ds=l?'<b>'+esc(l.reason)+'</b>'+(l.header?' <span class="mu">('+esc(l.header)+')</span>':'')+(l.promise_date?' &middot; '+esc(l.promise_date):''):'<span class="mu">-</span>';
-  return'<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+fmt(r._ce)+'</td><td>'+fmt(num(r['Previous pending']))+'</td><td data-v="'+esc(l&&l.promise_date||'')+'">'+ds+(n>1?' <span class="mu">(+'+(n-1)+' earlier)</span>':'')+'</td><td>'+(n?'<button class="btn g" style="padding:2px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">'+n+'</button>':0)+'</td><td><button class="btn g" data-id="'+esc(r.ID)+'" onclick="toggleSp(this)">Fee split &#9662;</button> <button class="btn" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">'+(l?'History / Add':'Add')+'</button></td></tr>'}).join('')||'<tr><td colspan="10" class="sub">No students found</td></tr>';sortAll()}
+  return'<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+fmt(r._ce)+'</td><td>'+fmt(num(r['Previous pending']))+'</td><td data-v="'+esc(l&&l.promise_date||'')+'">'+ds+(n>1?' <span class="mu">(+'+(n-1)+' earlier)</span>':'')+'</td><td>'+(n?'<button class="btn g" style="padding:2px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">'+n+'</button>':0)+'</td><td><button class="btn g" data-id="'+esc(r.ID)+'" onclick="toggleSp(this)">Fee split &#9662;</button> '+atBtn({ID:r.ID})+' <button class="btn" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">'+(l?'History / Add':'Add')+'</button></td></tr>'}).join('')||'<tr><td colspan="10" class="sub">No students found</td></tr>';sortAll()}
 function renderHist(id){var h=hist(id).slice().reverse(),n=h.length;$('m_hn').textContent=n?' ('+n+')':'';
 $('m_h').innerHTML=n?h.map(function(d,i){var pt=(d.pending_at_time===''||d.pending_at_time==null)?'':'Pending then '+fmt(num(d.pending_at_time)),l2=[d.promise_date?'Promise date: <b>'+esc(d.promise_date)+'</b>':'',pt].filter(Boolean).join(' · ');
 return'<div class="hh"><div><span class="b n">#'+(n-i)+'</span> <b>'+esc(d.reason)+'</b> <span class="b y">'+esc(d.header||'Overall')+'</span></div>'+(l2?'<div>'+l2+'</div>':'')+(d.note?'<div>'+esc(d.note)+'</div>':'')+'<div class="mu">'+new Date(Number(d.ts)).toLocaleString('en-IN')+(d.by?' · '+esc(d.by):'')+'</div></div>'}).join(''):'<div class="mu">No dispositions yet</div>'}
