@@ -116,11 +116,11 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="top"><div><h1>Fees Dashboard <span class="sub">(Active students only)</span></h1><div class="sub" id="src">Loading...</div></div>
 <div><button class="btn adm" onclick="document.getElementById('f').click()">Upload CSV</button>
 <button class="btn g adm" onclick="demo()">Demo data</button><button class="btn g" onclick="refresh()">Refresh</button> <span class="sub" id="who"></span> <button class="btn g" onclick="signout()">Sign out</button><input type="file" id="f" accept=".csv" hidden></div></div>
-<div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Overview</button><button class="tab" id="t2" onclick="go(2)">Students &amp; Disposition</button><button class="tab" id="t3" onclick="go(3)">Follow-ups (promise dates)</button><button class="tab" id="t4" onclick="go(4)">Collections (daily)</button></div>
+<div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Overview</button><button class="tab" id="t2" onclick="go(2)">Students &amp; Disposition</button><button class="tab" id="t3" onclick="go(3)">Follow-ups (promise dates)</button><button class="tab" id="t4" onclick="go(4)">Collections (daily)</button><button class="tab" id="t5" onclick="go(5)">DRCC</button></div>
 <div class="sub" id="dnote" style="margin:-4px 0 10px"></div>
 <div id="pg1"><div class="fl" id="fl"></div>
 <div id="k2" style="margin-bottom:14px"></div>
-<div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNV=this.checked;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label></div>
+<div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNV=this.checked;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label><label class="adm" style="cursor:pointer;display:block"><input type="checkbox" id="dr_on2" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> Add ₹1,00,000 for 2026-batch DRCC students who have a Prapti number <span class="mu">(admin only; set on the DRCC tab)</span></label></div>
 <div id="k" style="margin-bottom:14px"></div>
 <div class="g2"><div class="c"><h3>Campus-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="cm"></div></div>
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
@@ -146,6 +146,13 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div id="f_k"></div>
 <div class="c" style="margin-bottom:12px"><h3>Date-wise promises</h3><div class="tw"><table id="f_d" style="min-width:560px"></table></div></div>
 <div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0">What students promised</h3><button class="btn" onclick="expF()">Download CSV</button></div><div class="tw"><table style="min-width:1300px"><thead><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Promise date</th><th>Reason</th><th>Fee header</th><th>Pending (then)</th><th>Pending (now)</th><th>Paid since</th><th>Status</th><th>Note</th><th>Logged by</th><th></th></tr></thead><tbody id="f_t"></tbody></table></div></div></div>
+<div id="pg5" hidden>
+<div class="c" style="margin-bottom:12px"><h3 style="margin:0 0 6px">DRCC students</h3>
+<div class="sub" style="margin:0 0 8px">Type the Prapti number against a DRCC student and press Save. For the 2026 batch, ₹1,00,000 is then added to that student's received (verified) amount, and the fee shows as paid by that much. Campus managers and admins can add Prapti numbers for the campuses they can see. Only admins can switch the ₹1,00,000 on or off.</div>
+<label class="adm" style="cursor:pointer;display:block;margin:0 0 10px"><input type="checkbox" id="dr_on" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> <b>Add ₹1,00,000</b> for 2026-batch DRCC students who have a Prapti number <span class="mu">(untick to take it off again; applies to every user's dashboard)</span></label>
+<div id="dr_k" style="margin-bottom:10px"></div>
+<div class="fl" style="align-items:center"><input id="dr_q" placeholder="Search by name or ID" oninput="drawD()"><select id="dr_b" onchange="drawD()"></select><select id="dr_s" onchange="drawD()"><option value="all">All DRCC students</option><option value="with">With Prapti number</option><option value="without">Without Prapti number</option></select><button class="btn" onclick="expD()">Download CSV</button></div>
+<div class="tw"><table id="dr_t" style="min-width:900px"><thead><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Prapti number</th><th>Saved by</th><th></th></tr></thead><tbody id="dr_b2"></tbody></table></div></div></div>
 <div id="pg4" hidden>
 <div class="sub" id="c_note" style="margin-bottom:8px"></div>
 <div id="c_k"></div>
@@ -289,6 +296,10 @@ function maybeDump(rows,asOf){
   /* Scholarship projection: if an installment already has a scholarship, the same % is assumed for LATER installments of the same kind (Sunstone / Year-Semester-Installment) that have none yet */
   var G={};Object.keys(I).forEach(function(k){var x=I[k],f=/^sunstone/i.test(x.h)?'S':(/^(year|semester|installment)/i.test(x.h)?'C':'');x.adj=x.due;if(f&&x.pre>0)(G[x.u+'|'+f]=G[x.u+'|'+f]||[]).push(x)});
   Object.keys(G).forEach(function(g){var rt=0;G[g].sort(function(a,b){return String(a.dl).localeCompare(String(b.dl))}).forEach(function(x){if(x.sch>0)rt=Math.min(.95,x.sch/x.pre);else if(rt>0)x.adj=x.due*(1-rt)})});
+  /* DRCC: for the 2026 batch, a saved Prapti number + the admin switch adds Rs 1,00,000 of VERIFIED money to the earliest unpaid installments */
+  if(DRON){var by={};Object.keys(I).forEach(function(k){var x=I[k];(by[x.u]=by[x.u]||[]).push(x)});
+    Object.keys(by).forEach(function(u){var m=M[u];if(!m||m.b!==DRCC_BATCH||!DR[u]||cat(m.l)!=='DRCC')return;var rem=DRCC_AMT;
+      by[u].sort(function(a,b){return String(a.dl).localeCompare(String(b.dl))}).forEach(function(x){var add=Math.min(rem,Math.max(0,x.due-x.pv));if(add<=0)return;rem-=add;x.pv+=add;x.pa+=add;if(!MS.ov.length||MS.ov.indexOf('5')>-1)x.paid+=add})})}
   Object.keys(I).forEach(function(k){var x=I[k],m=M[x.u];if(!m.c||!m.b)return;/* students without campus/batch are not active students */
     var p=Math.max(0,Math.min(x.paid,x.due)),pa=Math.max(0,Math.min(UNV?x.pa:x.pv,x.due)),q=x.due-pa,/* FIX: pending = fee - ALL money received (verified + unverified); only Collected follows the filter */
     o=S[x.u]=S[x.u]||{Batch:m.b,ID:x.u,Name:m.n||('User '+x.u),Campus_Name:m.c,Active_Status:m.s||'Active','Loan Partners':m.l||'','Total Fee':0,'Total Fee Paid':0,'Total Fee Pending':0,'Total Fee Till Date':0,'Total Fee Paid Till Date':0,'Total Fee Pending Till Date':0,'Previous pending':0,_I:[]};
@@ -367,8 +378,8 @@ function fetchData(quiet,done){post({action:'data'},function(j){
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(done)done()})}
 function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(SHA)attLoad(function(){if(pg===1)draw()});if(!API||document.body.classList.contains('locked'))return;
-  ldBegin(3,'Data refresh ho raha hai...');
-  fetchData(true,ldStep);
+  ldBegin(4,'Data refresh ho raha hai...');
+  fetchData(true,function(){drLoad(ldStep);ldStep()});
   ftdLoad(ldStep);
   dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
 setInterval(refresh,REFRESH_MIN*60000);
@@ -388,7 +399,7 @@ post({action:'disp'},function(j){if(j.ok){DISP=(j.rows||[]).sort(function(a,b){r
 function dSave(row,cb){if(!API){cb(false);return}post({action:'save',row:row},function(j){if(j.ok){row.by=j.by||row.by;DISP.push(row)}cb(!!j.ok)})}
 function latest(id){for(var i=DISP.length-1;i>=0;i--)if(String(DISP[i].id)===String(id))return DISP[i];return null}
 function hist(id){return DISP.filter(function(d){return String(d.id)===String(id)})}
-function go(n){pg=n;[1,2,3,4].forEach(function(i){$('pg'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n===2)drawS();if(n===3)drawF();if(n===4){fillC();drawC()}}
+function go(n){pg=n;[1,2,3,4,5].forEach(function(i){$('pg'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n===2)drawS();if(n===3)drawF();if(n===4){fillC();drawC()}if(n===5)drawD()}
 var REASONS=['Promised to pay (gave a date)','Loan in process','Discussed with parents','Waiting for scholarship / refund','Not picking up calls','Refused to pay fees','Financial problem','Other'];
 function fillF(){var u=function(k){return Array.from(new Set(R.map(function(r){return r[k]}).filter(Boolean))).sort()};
   $('s_c').innerHTML=msHtml('sc','All campuses',u('Campus_Name'));$('s_b').innerHTML=msHtml('sb','All batches',u('Batch'));
@@ -463,6 +474,28 @@ function attCols(list){var A=ATT||{},used=[];for(var i=0;i<8;i++){if(list.some(f
    cells:function(r){var a=A[String(r.ID)];return cell(a?a.o:null)+used.map(function(i){return cell(a?a.s[i]:null)}).join('')},
    csvHead:['Overall attendance %'].concat(used.map(function(i){return 'Sem '+(i+1)+' attendance %'})),
    csv:function(r){var a=A[String(r.ID)];return[a&&a.o!=null?a.o:''].concat(used.map(function(i){return a&&a.s[i]!=null?a.s[i]:''}))}}}
+
+/* ---- DRCC page ---- */
+function MD(r){return esc(r.Mode)+(r.Mode==='DRCC'&&DR[r.ID]?' <span title="Prapti no. '+esc(DR[r.ID])+'" style="color:#15803d">&#10003;</span>':'')}
+function drLoad(cb){post({action:'drcc'},function(j){if(j.ok){var d=j.d||{rows:[]},m={};(d.rows||[]).forEach(function(x){m[String(x.id)]=x.prapti});var ch=JSON.stringify(m)!==JSON.stringify(DR)||!!d.on!==DRON;
+    DR=m;DRL=d.rows||[];DRON=!!d.on;cacheSet('drcc',d);drSync();if(ch&&RAWD)reloadVF();else if(pg===5)drawD()}if(cb)cb()})}
+function drSync(){['dr_on','dr_on2'].forEach(function(i){if($(i))$(i).checked=DRON})}
+function setDrccOn(on){if(ROLE!=='admin'){drSync();return}post({action:'drcc_toggle',on:on},function(j){if(!j.ok){alert('Could not save: '+(j.err||'error'));drSync();return}DRON=on;drSync();if(RAWD)reloadVF();else draw();if(pg===5)drawD()})}
+function drRows(){var q=($('dr_q').value||'').toLowerCase(),b=$('dr_b').value,st=$('dr_s').value;
+  return R.filter(function(r){if(r.Mode!=='DRCC')return false;if(b&&r.Batch!==b)return false;if(q&&(String(r.Name)+String(r.ID)).toLowerCase().indexOf(q)<0)return false;
+    var h=!!DR[r.ID];if(st==='with'&&!h)return false;if(st==='without'&&h)return false;return true}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])})}
+function drawD(){if(!$('dr_t'))return;var all=R.filter(function(r){return r.Mode==='DRCC'}),bs=Array.from(new Set(all.map(function(r){return r.Batch}))).sort(),cur=$('dr_b').value;
+  $('dr_b').innerHTML='<option value="">All batches</option>'+bs.map(function(x){return '<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('');
+  var L=drRows(),w=all.filter(function(r){return DR[r.ID]}).length,el=all.filter(function(r){return DR[r.ID]&&r.Batch===DRCC_BATCH}).length;
+  var kc=function(l,v){return '<div class="c" style="min-width:150px"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>'};
+  $('dr_k').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap">'+kc('DRCC students',all.length.toLocaleString('en-IN'))+kc('With Prapti number',w.toLocaleString('en-IN'))+kc('Without Prapti number',(all.length-w).toLocaleString('en-IN'))+kc('Extra \u20B91,00,000 added (2026)',DRON?(el*DRCC_AMT).toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0})+' <span class="mu">('+el+' students)</span>':'<span class="mu">Off</span>')+'</div>';
+  var ad=true;
+  $('dr_b2').innerHTML=L.slice(0,1000).map(function(r){var e=DRL.filter(function(x){return String(x.id)===String(r.ID)})[0];
+    return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(RT(r))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+(ad?'<input data-id="'+esc(r.ID)+'" value="'+esc(DR[r.ID]||'')+'" placeholder="Prapti no." style="width:150px" onkeydown="if(event.key===\'Enter\')drSave(this.closest(\'tr\').querySelector(\'button\'))">':esc(DR[r.ID]||'-'))+'</td><td class="mu">'+(e?esc(e.by)+' · '+esc(e.ts):'-')+'</td><td>'+(ad?'<button class="btn g" style="padding:3px 10px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="drSave(this)">Save</button>':'')+'</td></tr>'}).join('')||'<tr><td colspan="10" class="sub">No DRCC students for these filters</td></tr>';sortAll()}
+function drSave(b){var id=b.dataset.id,r=IDX[id],inp=b.closest('tr').querySelector('input'),v=inp.value.trim();if(!r)return;if(v===(DR[id]||''))return;
+  b.disabled=true;b.textContent='Saving...';
+  post({action:'drcc_save',row:{id:id,name:r.Name,campus:r.Campus_Name,batch:r.Batch,prapti:v}},function(j){if(!j.ok){alert('Could not save: '+(j.err||'error'));b.disabled=false;b.textContent='Save';return}drLoad(function(){})})}
+function expD(){var L=drRows();dl('drcc-students.csv',['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','Prapti number'],L.map(function(r){return[r.Name,r.ID,r.Campus_Name,r.Batch,RN(r['Total Fee Till Date']),RN(RT(r)),RN(r['Total Fee Pending Till Date']),DR[r.ID]||'']}))}
 function pendSplit(r){var L=(feeRows(r)||[]).filter(function(x){return x.q>0.5}),T=L.reduce(function(t,x){t.d+=x.d;t.a+=x.a;t.q+=x.q;return t},{d:0,a:0,q:0}),N=function(v){return Math.round(v).toLocaleString('en-IN')},R_='style="text-align:right"';
   if(!L.length)return '<div class="sub">No pending till date for this student.</div>';
   return '<div style="font-weight:700;margin:2px 0 6px">Where the pending '+fmt(T.q)+' comes from (fee due till date)</div><table style="min-width:0;font-size:12px"><thead><tr><th>Fee header</th><th '+R_+'>Due</th><th '+R_+'>Received</th><th '+R_+'>Pending</th><th '+R_+'>% of pending</th><th style="min-width:160px"></th></tr></thead><tbody>'+
@@ -521,6 +554,7 @@ var row=function(n,A){var sm=function(f){return A.reduce(function(s,x){return s+
 tbl('f_d',['Promise date','Students','Pending at promise','Received since','Still pending','Paid in full'],Object.keys(g).sort().map(function(k){return row(k,g[k])}),L.length?row('Total',L):null);
 $('f_t').innerHTML=L.map(function(x){var r=x.r,d=x.d,s=SL[x.st.s];return'<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+esc(d.promise_date)+'</td><td>'+esc(d.reason)+'</td><td>'+esc(d.header||'Overall')+'</td><td>'+fmt(x.st.at)+'</td><td class="bad">'+fmt(x.st.cur)+'</td><td>'+fmt(x.st.pd)+'</td><td><span class="b '+s[1]+'">'+s[0]+'</span></td><td>'+esc(d.note||'')+'</td><td>'+esc(d.by||'')+'</td><td><button class="btn g" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">Open</button></td></tr>'}).join('')||'<tr><td colspan="14" class="sub">No promises found. Add a disposition from the Students page.</td></tr>';sortAll()}
 
+var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
 var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Collections (daily) ================= */
 function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
@@ -609,12 +643,12 @@ if(EMB.length)load(EMB,'ALTA fee dump ('+EMB.length+' students). Upload a new CS
 var ROLE='viewer';
 function unlock(j,e){ROLE=j.role;SCOPE=j.scope;document.body.classList.remove('locked');document.getElementById('lg').style.display='none';
 document.getElementById('who').textContent=e+' ('+(ROLE==='admin'?'Admin':'Viewer')+' · '+j.scope+')';
-if(ROLE!=='admin')Array.prototype.forEach.call(document.querySelectorAll('.adm'),function(x){x.hidden=true});
-var cd=cacheGet('data'),cf=cacheGet('ftd');
+if(ROLE!=='admin')Array.prototype.forEach.call(document.querySelectorAll('.adm'),function(x){x.hidden=true;x.style.display='none'});
+var cd=cacheGet('data'),cf=cacheGet('ftd'),cdr=cacheGet('drcc');if(cdr&&cdr.o){(cdr.o.rows||[]).forEach(function(x){DR[String(x.id)]=x.prapti});DRL=cdr.o.rows||[];DRON=!!cdr.o.on;drSync()}
 if(cf&&cf.o)FTD=cf.o.map(normF);
 if(cd&&cd.o&&cd.o.rows)load(cd.o.rows,'Saved data from '+new Date(cd.ts).toLocaleString('en-IN')+' · refreshing...',false);
-ldBegin(3,'Data load ho raha hai...');
-fetchData(false,ldStep);
+ldBegin(4,'Data load ho raha hai...');
+fetchData(false,function(){drLoad(ldStep);ldStep()});
 ftdLoad(ldStep);
 dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
 function signin(){var e=document.getElementById('em').value.trim().toLowerCase(),p=document.getElementById('pw').value,er=document.getElementById('er');
