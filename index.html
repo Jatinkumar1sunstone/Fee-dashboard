@@ -213,11 +213,15 @@ document.addEventListener('click',function(e){var th=e.target.closest&&e.target.
   var t=th.closest('table'),tb=t.tBodies[0],key=t.id||(tb&&tb.id);if(!key)return;var i=th.cellIndex,st=SORT[key];
   SORT[key]={i:i,d:(st&&st.i===i&&st.d==='asc')?'desc':'asc'};applySort(t)});
 function modeOpts(){var c={};R.forEach(function(r){c[r.Mode]=(c[r.Mode]||0)+1});return['Self Pay','Bank Loan','DRCC','Sunstone Loan'].filter(function(n){return c[n]}).map(function(n){return[n,n+' ('+c[n].toLocaleString('en-IN')+')']})}
+function modeUpd(){var c={},ks=Object.keys(F).filter(function(k){return k!=='Mode'});
+  R.forEach(function(r){if(ks.every(function(k){return !F[k].length||F[k].indexOf(r[k])>-1}))c[r.Mode]=(c[r.Mode]||0)+1});
+  var d=document.querySelector('details.ms[data-id="om"]');if(!d)return;
+  Array.prototype.forEach.call(d.querySelectorAll('label'),function(l){var i=l.querySelector('input');if(!i)return;var n=i.value,t=n+' ('+(c[n]||0).toLocaleString('en-IN')+')';l.lastChild.textContent=t;MSTXT.om[n]=t});msRefresh('om')}
 function build(){var u=function(k){return Array.from(new Set(R.map(function(r){return r[k]}).filter(Boolean))).sort()};
 var op=document.querySelector('#fl details[open]'),oid=op&&op.dataset.id;
 $('fl').innerHTML=msHtml('oc','All Campus',u('Campus_Name'))+msHtml('ob','All Batch',u('Batch'))+msHtml('op','All Program',u('Program_Name'))+msHtml('om','All Payment Mode',modeOpts())+msHtml('ov','All Verification',[['5','Verified'],['0','Unverified']]);
 if(oid){var dd=document.querySelector('details.ms[data-id="'+oid+'"]');if(dd)dd.setAttribute('open','')}}
-function draw(){var a=R.filter(function(r){return Object.keys(F).every(function(k){return !F[k].length||F[k].indexOf(r[k])>-1})});
+function draw(){modeUpd();var a=R.filter(function(r){return Object.keys(F).every(function(k){return !F[k].length||F[k].indexOf(r[k])>-1})});
 PJ=PROJ&&a.some(function(r){return r._I});
 var kc=function(l,v){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>'};
 /* payment status + % funnel (students with fee due till date; counts use ALL money received, verified + unverified) */
