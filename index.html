@@ -133,6 +133,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="g2"><div class="c"><h3>Semester-wise (total)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="sm"></div></div>
 <div class="c"><h3>Batch x Semester pending</h3><div class="tw"><table id="bs" style="min-width:560px"></table></div></div></div>
 <div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0" id="tp_h">Top pending students</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="q" placeholder="Search by name or ID"><button class="btn" onclick="expT()">Download CSV</button></div></div>
+<div id="vt" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
 <div class="tw"><table><thead id="tp_th"><tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Pending (till date)</th><th>Cur sem pending</th><th>Previous sem pending</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
 <div id="pg2" hidden>
 <div class="fl"><input id="s_q" placeholder="Search by name or ID" oninput="drawS()"><span id="s_c"></span><span id="s_b"></span><span id="s_r"></span><span id="s_h"></span>
@@ -248,10 +249,10 @@ tbl('bs',sh,Object.keys(bg).sort().map(function(n){return brow(n,bg[n])}),brow('
 var t=$('q').value.toLowerCase(),srch=function(r){return !t||(String(r.Name)+String(r.ID)).toLowerCase().indexOf(t)>-1};
 /* A status / funnel tile was clicked: list exactly those students */
 if(TF){var tl=TFL[TF],ts=a.filter(function(r){return r._tf&&r._tf.indexOf(TF)>-1&&srch(r)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])||num(y['Total Fee Till Date'])-num(x['Total Fee Till Date'])});
-  var SC=semCols(ts);TOPX={name:tl.toLowerCase().replace(/\W+/g,'-')+'.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','% paid','Verified till date','Unverified till date','Total received (all time)'].concat(SC.csvHead),rows:ts.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),RN(RT(r)),Math.round(num(r['Total Fee Pending Till Date'])),r._pc.toFixed(1)+'%',RN(r._tv),RN(r._tu),RN((r._rv||0)+(r._ru||0))].concat(SC.csv(j))})};
+  var SC=semCols(ts),AC=attCols(ts);vtDraw();TOPX={name:tl.toLowerCase().replace(/\W+/g,'-')+'.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','% paid','Verified till date','Unverified till date','Total received (all time)'].concat(SC.csvHead).concat(SHA?AC.csvHead:[]),rows:ts.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),RN(RT(r)),Math.round(num(r['Total Fee Pending Till Date'])),r._pc.toFixed(1)+'%',RN(r._tv),RN(r._tu),RN((r._rv||0)+(r._ru||0))].concat(SC.csv(j)).concat(SHA?AC.csv(r):[])})};
   $('tp_h').innerHTML=esc(tl)+' ('+ts.length.toLocaleString('en-IN')+' students) <button class="btn g" style="padding:3px 10px;font-size:11px" onclick="setTF(null)">Show all / clear</button>';
-  $('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending till date</th><th>% paid</th><th>Verified till date</th><th>Unverified till date</th><th>Details</th></tr>';
-  $('tb').innerHTML=ts.slice(0,1000).map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(RT(r))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+r._pc.toFixed(1)+'%</td><td style="color:#15803d">'+fmt(r._tv||0)+'</td><td style="color:#d97706">'+fmt(r._tu||0)+'</td><td style="white-space:nowrap">'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="30" class="sub">No students</td></tr>';
+  $('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending till date</th><th>% paid</th><th>Verified till date</th><th>Unverified till date</th>'+(SHF?SC.head:'')+(SHA?AC.head:'')+'</tr>';
+  $('tb').innerHTML=ts.slice(0,1000).map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(RT(r))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td>'+r._pc.toFixed(1)+'%</td><td style="color:#15803d">'+fmt(r._tv||0)+'</td><td style="color:#d97706">'+fmt(r._tu||0)+'</td>'+(SHF?SC.cells(j):'')+(SHA?AC.cells(r):'')+'</tr>'}).join('')||'<tr><td colspan="40" class="sub">No students</td></tr>';
   sortAll();return}
 /* Verification filter on: list students by their Verified / Unverified collected amount (Column R = 5 / 0) */
 if(MS.ov.length){var vl=MS.ov.length===2?'Verified + Unverified':(MS.ov[0]==='5'?'Verified':'Unverified');
@@ -263,10 +264,10 @@ if(MS.ov.length){var vl=MS.ov.length===2?'Verified + Unverified':(MS.ov[0]==='5'
   sortAll();return}
 $('tp_h').textContent='Top pending students';
 var allp=a.filter(function(r){return num(r['Total Fee Pending Till Date'])>0&&srch(r)}).sort(function(x,y){return num(y['Total Fee Pending Till Date'])-num(x['Total Fee Pending Till Date'])}),top=allp.slice(0,50);
-var SC=semCols(allp);
-$('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Verified till date</th><th>Unverified till date</th><th>Details</th></tr>';
-TOPX={name:'pending-students.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','Verified till date','Unverified till date','Cur sem pending','Previous sem pending','Total received (all time)','Verified (all time)','Unverified (all time)'].concat(SC.csvHead),rows:allp.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),RN(RT(r)),Math.round(num(r['Total Fee Pending Till Date'])),RN(r._tv),RN(r._tu),Math.round(num(r._ce)),Math.round(num(r['Previous pending'])),RN((r._rv||0)+(r._ru||0)),RN(r._rv),RN(r._ru)].concat(SC.csv(j))})};
-$('tb').innerHTML=top.map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(RT(r))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td style="color:#15803d">'+fmt(r._tv||0)+'</td><td style="color:#d97706">'+fmt(r._tu||0)+'</td><td style="white-space:nowrap">'+spBtn(r)+'</td></tr>'}).join('')||'<tr><td colspan="20" class="sub">No students found</td></tr>';sortAll()}
+var SC=semCols(allp),AC=attCols(allp);vtDraw();
+$('tp_th').innerHTML='<tr><th>Name</th><th>ID</th><th>Campus</th><th>Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Verified till date</th><th>Unverified till date</th>'+(SHF?SC.head:'')+(SHA?AC.head:'')+'</tr>';
+TOPX={name:'pending-students.csv',head:['Name','ID','Campus','Batch','Fee till date','Received till date','Pending till date','Verified till date','Unverified till date','Cur sem pending','Previous sem pending','Total received (all time)','Verified (all time)','Unverified (all time)'].concat(SC.csvHead).concat(SHA?AC.csvHead:[]),rows:allp.map(function(r,j){return[r.Name,r.ID,r.Campus_Name,r.Batch,Math.round(num(r['Total Fee Till Date'])),RN(RT(r)),Math.round(num(r['Total Fee Pending Till Date'])),RN(r._tv),RN(r._tu),Math.round(num(r._ce)),Math.round(num(r['Previous pending'])),RN((r._rv||0)+(r._ru||0)),RN(r._rv),RN(r._ru)].concat(SC.csv(j)).concat(SHA?AC.csv(r):[])})};
+$('tb').innerHTML=top.map(function(r,j){return '<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+fmt(num(r['Total Fee Till Date']))+'</td><td>'+fmt(RT(r))+'</td><td class="bad">'+fmt(num(r['Total Fee Pending Till Date']))+'</td><td style="color:#15803d">'+fmt(r._tv||0)+'</td><td style="color:#d97706">'+fmt(r._tu||0)+'</td>'+(SHF?SC.cells(j):'')+(SHA?AC.cells(r):'')+'</tr>'}).join('')||'<tr><td colspan="40" class="sub">No students found</td></tr>';sortAll()}
 function cs(b){var d=new Date(),s=(d.getFullYear()-num(b))*2+(d.getMonth()>=7?1:0);return Math.min(8,Math.max(1,s))}
 /* Fee dump (raw payment dump OR the installment-wise sheet export) -> one row per student. Runs only if rows have "uols_id". */
 function xd(v){var s=String(v==null?'':v).trim();if(/^\d{5}(\.\d+)?$/.test(s))return new Date(Date.UTC(1899,11,30)+Math.floor(parseFloat(s))*864e5).toISOString().slice(0,10);return s.slice(0,10)}
@@ -360,7 +361,7 @@ function fetchData(quiet,done){post({action:'data'},function(j){
   cacheSet('data',{rows:j.rows,skipped:j.skipped});
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(done)done()})}
-function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(!API||document.body.classList.contains('locked'))return;
+function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(SHA)attLoad(function(){if(pg===1)draw()});if(!API||document.body.classList.contains('locked'))return;
   ldBegin(3,'Data refresh ho raha hai...');
   fetchData(true,ldStep);
   ftdLoad(ldStep);
@@ -442,6 +443,21 @@ function toggleAt(b){var tr=b.closest('tr'),nx=rowAfter(tr,'at');
   if(nx){nx.remove();b.innerHTML='Attendance &#9662;';return}
   var t=document.createElement('tr');t.className='at';t.innerHTML='<td colspan="40" style="white-space:normal;background:#f8fbfe;padding:10px 16px"><span class="sub">Loading attendance...</span></td>';tr.after(t);b.innerHTML='Attendance &#9652;';
   attLoad(function(){if(t.parentNode)t.firstChild.innerHTML=attHtml(b.dataset.id)})}
+
+/* ---- show Fee / Attendance as extra columns for every student in the list ---- */
+var SHF=false,SHA=false;
+function vtDraw(){var b=function(on,k,t,sub){return '<button class="btn'+(on?'':' g')+'" style="padding:7px 14px;'+(on?'background:#0b2545;color:#fff;border-color:#0b2545':'')+'" onclick="toggleView(\''+k+'\')">'+(on?'&#10003; ':'+ ')+t+'</button>'};
+  var e=$('vt');if(!e)return;e.innerHTML=b(SHF,'f','Fee (semester-wise paid / pending)')+b(SHA,'a','Attendance (overall + each semester)')+'<span class="sub" style="font-size:12px">Click to add the columns for all students; click again to hide.</span>'}
+function toggleView(k){if(k==='f'){SHF=!SHF;draw();return}
+  if(SHA){SHA=false;draw();return}
+  var e=$('vt');if(e)e.insertAdjacentHTML('beforeend',' <span class="sub" id="vt_l">Loading attendance...</span>');
+  attLoad(function(){SHA=true;draw();if(ATTERR&&!ATT)alert('Attendance could not be loaded: '+ATTERR+'\nRedeploy the latest Code.gs (New version) and try again.')})}
+function attCols(list){var A=ATT||{},used=[];for(var i=0;i<8;i++){if(list.some(function(r){var a=A[String(r.ID)];return a&&a.s[i]!=null}))used.push(i)}
+  var cell=function(v){return v==null?'<td>-</td>':'<td style="color:'+attCol(v)+';font-weight:600">'+v.toFixed(1)+'%</td>'};
+  return{head:'<th>Overall att.</th>'+used.map(function(i){return '<th>Sem '+(i+1)+' att.</th>'}).join(''),
+   cells:function(r){var a=A[String(r.ID)];return cell(a?a.o:null)+used.map(function(i){return cell(a?a.s[i]:null)}).join('')},
+   csvHead:['Overall attendance %'].concat(used.map(function(i){return 'Sem '+(i+1)+' attendance %'})),
+   csv:function(r){var a=A[String(r.ID)];return[a&&a.o!=null?a.o:''].concat(used.map(function(i){return a&&a.s[i]!=null?a.s[i]:''}))}}}
 function pendSplit(r){var L=(feeRows(r)||[]).filter(function(x){return x.q>0.5}),T=L.reduce(function(t,x){t.d+=x.d;t.a+=x.a;t.q+=x.q;return t},{d:0,a:0,q:0}),N=function(v){return Math.round(v).toLocaleString('en-IN')},R_='style="text-align:right"';
   if(!L.length)return '<div class="sub">No pending till date for this student.</div>';
   return '<div style="font-weight:700;margin:2px 0 6px">Where the pending '+fmt(T.q)+' comes from (fee due till date)</div><table style="min-width:0;font-size:12px"><thead><tr><th>Fee header</th><th '+R_+'>Due</th><th '+R_+'>Received</th><th '+R_+'>Pending</th><th '+R_+'>% of pending</th><th style="min-width:160px"></th></tr></thead><tbody>'+
