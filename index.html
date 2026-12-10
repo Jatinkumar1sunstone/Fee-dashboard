@@ -121,6 +121,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div id="pg1"><div class="fl" id="fl"></div>
 <div id="k2" style="margin-bottom:14px"></div>
 <div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNV=this.checked;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label><label class="adm" style="cursor:pointer;display:block"><input type="checkbox" id="dr_on2" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> Add ₹1,00,000 for 2026-batch DRCC students who have a Prapti number <span class="mu">(admin only; set on the DRCC tab)</span></label></div>
+<div id="unvn" class="sub" style="margin:-6px 0 12px"></div>
 <div id="k" style="margin-bottom:14px"></div>
 <div class="g2"><div class="c"><h3>Campus-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="cm"></div></div>
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
@@ -167,6 +168,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <span class="sub">Month:</span><input type="month" id="c_m" onchange="setMonth(this.value)">
 <span class="sub">From</span><input type="date" id="c_a" onchange="drawC()"><span class="sub">to</span><input type="date" id="c_b" onchange="drawC()">
 <span id="c_c"></span>
+<span class="sub">Date basis:</span><select id="c_s" onchange="drawC()"><option value="p">Payment date</option><option value="v">Verification date (verified amount only)</option></select>
 <label class="sub" style="cursor:pointer"><input type="checkbox" id="c_v" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#16a34a">Verified</b></label>
 <label class="sub" style="cursor:pointer"><input type="checkbox" id="c_u" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#f97316">Unverified</b></label>
 <button class="btn" onclick="expC()">Download CSV</button></div>
@@ -245,6 +247,8 @@ var kc=function(l,v){return '<div class="c"><div class="l">'+l+'</div><div class
   $('k2').innerHTML='<div class="gh">Payment status (students with fee due till date: '+n.toLocaleString('en-IN')+')</div><div class="kk">'+t('Fully paid students',fu,'#22c55e','full')+t('Partially paid students',pa,'#f59e0b','part')+t('Not paid at all',no,'#ef4444','none')+'</div>'+
    '<div class="gh">Paid % funnel (fee paid vs fee due till date)</div><div class="kk">'+t('0 to 50% paid',B[0],'#ef4444','b0')+t('50 to 75% paid',B[1],'#f97316','b1')+t('75 to 90% paid',B[2],'#eab308','b2')+t('90 to <100% paid',B[3],'#06b6d4','b3')+t('100% paid',B[4],'#22c55e','b4')+'</div>'})();
 var pjAdj=0,pjN=0,pjHas=a.some(function(r){return(r._I||[]).some(function(x){return x.hp!==false&&x.adj!==undefined})});a.forEach(function(r){var df=num(r['Total Fee'])-num(r._pdue);if(r._I&&df>1){pjAdj+=df;pjN++}});
+(function(){var e=$('unvn');if(!e)return;var tu=0,tv=0,fee=0,pend=0,col=0;a.forEach(function(r){tu+=r._tu||0;tv+=r._tv||0;fee+=num(r['Total Fee Till Date']);pend+=num(r['Total Fee Pending Till Date']);col+=num(r['Total Fee Paid Till Date'])});
+  if(!UNV&&tu>0.5&&(!MS.ov.length||MS.ov.indexOf('0')>-1)){e.innerHTML='<div style="padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412"><b>Why Pending is not Fee &minus; Collected:</b> Collected till date '+fmt(col)+' includes <b>'+fmt(tu)+' unverified</b> money. Pending till date ('+fmt(pend)+') = fee '+fmt(fee)+' &minus; <b>verified</b> money only ('+fmt(tv)+'), so the unverified '+fmt(tu)+' is not reduced from it. If you count it, pending becomes about <b>'+fmt(Math.max(0,fee-tv-tu))+'</b>. <a style="cursor:pointer;text-decoration:underline" onclick="$(\'unv\').checked=true;UNV=true;if(RAWD)reloadVF();else draw()">Count unverified as received</a></div>'}else e.innerHTML=''})();
 $('pjn').textContent=!PROJ?'':(!a.some(function(r){return r._I})?'':(pjN?'· '+pjN.toLocaleString('en-IN')+' students, fee reduced by '+fmt(pjAdj)+' in these tables':'· no change (no pre_amount / scholarship_amount in the data? update the Apps Script)'));
 var one=function(k){return fmt(sum(a,k))};
 var td=sum(a,'Total Fee Till Date'),pt=sum(a,'Total Fee Paid Till Date'),ov=sum(a,'Total Fee Pending Till Date');
@@ -583,7 +587,8 @@ var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
 var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Collections (daily) ================= */
 function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
-  return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m}}
+  return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m,vd:vdn(r.vd)}}
+function vdn(x){var d=String(x==null?'':x).trim();if(!d)return '';var m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);if(/^\d{5}(\.\d+)?$/.test(d))return xd(d);return d.slice(0,10)}
 function ftdLoad(cb){post({action:'ftd'},function(j){if(j.ok){FTD=(j.rows||[]).map(normF);FTDERR='';cacheSet('ftd',j.rows||[])}else FTDERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
 function fillC(){var u=Array.from(new Set(FTD.map(function(r){return r.c}).filter(Boolean))).sort();$('c_c').innerHTML=msHtml('cc','All campuses',u)}
 function addD(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
@@ -617,11 +622,17 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var base=FTD.filter(function(r){return!cc.length||cc.indexOf(r.c)>-1}),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
   var kc=function(l,v,sm){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+v+(sm?' <small>'+sm+'</small>':'')+'</div></div>'},
       grp=function(title,g){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Verified',fmt(g.v))+kc('Unverified',fmt(g.u))+kc('Total collected',fmt(g.t))+kc('Payments',g.n.toLocaleString('en-IN'))+'</div>'};
-  var td=agg(base.filter(function(r){return r.d===t})),mt=agg(base.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
+  var vb=$('c_s').value==='v',baseV=base.filter(function(r){return r.vd&&r.v>0}),
+      vsum=function(L,cut){var o={v:0,e:0,s:0,p:{}};L.forEach(function(r){o.v+=r.v;if(r.d<cut)o.e+=r.v;else o.s+=r.v;o.p[r.pid]=1});o.n=Object.keys(o.p).length;return o},
+      lastV=baseV.reduce(function(m,r){return r.vd>m?r.vd:m},''),
+      vt=vsum(baseV.filter(function(r){return r.vd===t}),t),vm=vsum(baseV.filter(function(r){return r.vd>=t.slice(0,8)+'01'&&r.vd<=t}),t.slice(0,8)+'01'),
+      vg=function(title,g,a,b){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Verified',fmt(g.v))+kc(a,fmt(g.s))+kc(b,fmt(g.e))+kc('Payments',g.n.toLocaleString('en-IN'))+'</div>'};
+  var P0=base;if(vb){cu=false;base=baseV.map(function(r){return Object.assign({},r,{d:r.vd,u:0,t:r.v})})}
+  var td=agg(P0.filter(function(r){return r.d===t})),mt=agg(P0.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
       rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
   var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
-  $('c_k').innerHTML=grp('Today\'s collection (FTD) · '+t+(td.t===0&&last?' <span class="mu" style="text-transform:none">(nothing recorded today yet · latest data: '+last+')</span>':''),td)+grp('This month collection (MTD) · '+t.slice(0,7),mt)+
-    '<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
+  $('c_k').innerHTML=grp('Today\'s collection (FTD) · '+t+(td.t===0&&last?' <span class="mu" style="text-transform:none">(nothing recorded today yet · latest data: '+last+')</span>':''),td)+grp('This month collection (MTD) · '+t.slice(0,7),mt)+vg('Verified TODAY (by verification date) · '+t+(vt.v===0?' <span class="mu" style="text-transform:none">(nothing verified today yet'+(lastV?' · latest verification date: '+lastV:'')+')</span>':''),vt,'Paid today &amp; verified today','Paid earlier, verified today')+vg('Verified THIS MONTH (by verification date) · '+t.slice(0,7),vm,'Paid this month','Paid earlier, verified this month')+
+    '<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+(vb?' <span class="mu" style="text-transform:none">(by verification date, verified amount only)</span>':'')+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
   /* chart */
   var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
   var by={};rg.forEach(function(r){var m=by[r.d]=by[r.d]||{v:0,u:0,p:{}};m.v+=r.v;m.u+=r.u;m.p[r.pid]=1});
