@@ -301,7 +301,7 @@ function maybeDump(rows,asOf){
     if(r.Campus_Name&&!m.c)m.c=String(r.Campus_Name).trim();if(/^\d{4}$/.test(b)&&!m.b)m.b=b;if(n&&!m.n)m.n=n;if(r.Active_Status&&!m.s)m.s=r.Active_Status;if(lp&&String(lp).trim()&&!m.l)m.l=String(lp).trim();
     /* FIX: verification filter no longer drops rows, so TOTAL FEE stays the same. Only the PAID amount follows the filter. */
     var k=r.uols_id,x=I[k];
-    if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||0,due:num(r.post_amount),pre:num(r.pre_amount),sch:num(r.scholarship_amount),hp:r.pre_amount!==undefined,dl:xd(r.deadline),paid:0,pa:0,pv:0};
+    if(!x)x=I[k]={u:r.user_id,v:vfVal(r),h:String(r.installment_name||'').trim(),sem:parseInt(String(r.Term||'').replace(/\D/g,''))||(/caution|regist|laptop|admission/i.test(String(r.installment_name||''))?1:0),due:num(r.post_amount),pre:num(r.pre_amount),sch:num(r.scholarship_amount),hp:r.pre_amount!==undefined,dl:xd(r.deadline),paid:0,pa:0,pv:0};
     x.pa+=num(r.paid_amount);if(vfVal(r)==='5')x.pv+=num(r.paid_amount);                                   /* paid regardless of verification (for the Verified/Unverified table) */
     if(!MS.ov.length||vfOk(r))x.paid+=num(r.paid_amount)});     /* paid counted in the dashboard (follows the verification filter) */
   /* Scholarship projection: if an installment already has a scholarship, the same % is assumed for LATER installments of the same kind (Sunstone / Year-Semester-Installment) that have none yet */
@@ -317,11 +317,16 @@ function maybeDump(rows,asOf){
     o=S[x.u]=S[x.u]||{Batch:m.b,ID:x.u,Name:m.n||('User '+x.u),Campus_Name:m.c,Active_Status:m.s||'Active','Loan Partners':m.l||'','Total Fee':0,'Total Fee Paid':0,'Total Fee Pending':0,'Total Fee Till Date':0,'Total Fee Paid Till Date':0,'Total Fee Pending Till Date':0,'Previous pending':0,_I:[]};
     o._I.push({v:x.v,h:x.h,sem:x.sem,due:x.due,adj:x.adj,paid:p,pa:Math.max(0,Math.min(x.pa,x.due)),pb:pa,dl:x.dl});
     var pdu=x.adj,pp=Math.min(p,pdu),ppa=Math.min(pa,pdu);o._pdue=(o._pdue||0)+pdu;o._ppa=(o._ppa||0)+ppa;
-    if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' PPaid']=(o['Sem'+x.sem+' PPaid']||0)+pp;o['Sem'+x.sem+' PPend']=(o['Sem'+x.sem+' PPend']||0)+Math.max(0,pdu-ppa)}
+    var isY=/^year\s*\d/i.test(x.h)&&x.sem>=1&&x.sem<=7;if(isY)o._y=1;   /* a yearly fee is split equally between its two semesters; registration / caution money / laptop stay fully in Sem 1 */
+    if(isY){var dH=pdu/2,q1=Math.min(p,dH),q2=Math.min(p,pdu)-q1,a1=Math.min(pa,dH),a2=Math.min(pa,pdu)-a1,S1='Sem'+x.sem,S2='Sem'+(x.sem+1);
+      o[S1+' PPaid']=(o[S1+' PPaid']||0)+q1;o[S1+' PPend']=(o[S1+' PPend']||0)+Math.max(0,dH-a1);o[S2+' PPaid']=(o[S2+' PPaid']||0)+q2;o[S2+' PPend']=(o[S2+' PPend']||0)+Math.max(0,dH-a2)}
+    else if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' PPaid']=(o['Sem'+x.sem+' PPaid']||0)+pp;o['Sem'+x.sem+' PPend']=(o['Sem'+x.sem+' PPend']||0)+Math.max(0,pdu-ppa)}
     /* FIX: paid is capped at the installment due (p), so extra / late-fee money in one installment cannot hide pending of another */
     o['Total Fee']+=x.due;o['Total Fee Paid']+=p;o._pa=(o._pa||0)+pa;if(x.dr){o._dr=(o._dr||0)+x.dr;if(x.dl&&x.dl<=td)o._drt=(o._drt||0)+x.dr}var rv=Math.max(0,Math.min(x.pv,x.due)),ru0=Math.max(0,Math.min(x.pa0,x.due)-Math.min(x.pv0,x.due));o._rv=(o._rv||0)+rv;o._ru=(o._ru||0)+ru0;
     if(x.dl&&x.dl<=td){var tv=Math.max(0,Math.min(x.pv,x.due)),tu0=Math.max(0,Math.min(x.pa0,x.due)-Math.min(x.pv0,x.due));o._tv=(o._tv||0)+tv;o._tu=(o._tu||0)+tu0;o['Total Fee Till Date']+=x.due;o['Total Fee Paid Till Date']+=p;o._pat=(o._pat||0)+pa}
-    if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' Fee Paid']=(o['Sem'+x.sem+' Fee Paid']||0)+p;o['Sem'+x.sem+' Fee Pending']=(o['Sem'+x.sem+' Fee Pending']||0)+q}});
+    if(isY){var hH=x.due/2,f1=Math.min(p,hH),f2=p-f1,g1=Math.min(pa,hH),g2=pa-g1,T1='Sem'+x.sem,T2='Sem'+(x.sem+1);
+      o[T1+' Fee Paid']=(o[T1+' Fee Paid']||0)+f1;o[T1+' Fee Pending']=(o[T1+' Fee Pending']||0)+Math.max(0,hH-g1);o[T2+' Fee Paid']=(o[T2+' Fee Paid']||0)+f2;o[T2+' Fee Pending']=(o[T2+' Fee Pending']||0)+Math.max(0,hH-g2)}
+    else if(x.sem>=1&&x.sem<=8){o['Sem'+x.sem+' Fee Paid']=(o['Sem'+x.sem+' Fee Paid']||0)+p;o['Sem'+x.sem+' Fee Pending']=(o['Sem'+x.sem+' Fee Pending']||0)+q}});
   return Object.keys(S).map(function(u){var o=S[u],c=cs(o.Batch),pv=0;
     o['Total Fee PPend']=Math.max(0,(o._pdue||0)-(o._ppa||0));o['Total Fee Pending']=Math.max(0,o['Total Fee']-(o._pa||0));o['Total Fee Pending Till Date']=Math.max(0,o['Total Fee Till Date']-(o._pat||0));/* pending per student, never negative */
     for(var i=1;i<=8;i++){o['Sem'+i+' Fee Paid']=o['Sem'+i+' Fee Paid']||0;o['Sem'+i+' Fee Pending']=o['Sem'+i+' Fee Pending']||0;o['Sem'+i+' PPaid']=o['Sem'+i+' PPaid']||0;o['Sem'+i+' PPend']=o['Sem'+i+' PPend']||0;if(i<c)pv+=o['Sem'+i+' Fee Pending']}
