@@ -123,6 +123,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNVU=this.checked;UNV=UNVU;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label><label class="adm" style="cursor:pointer;display:block"><input type="checkbox" id="dr_on2" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> Add ₹1,00,000 for 2026-batch DRCC students who have a Prapti number <span class="mu">(admin only; set on the DRCC tab)</span></label></div>
 <div id="unvn" class="sub" style="margin:-6px 0 12px"></div>
 <div id="slg" class="sub" style="margin:-4px 0 12px"></div>
+<div style="margin:0 0 12px"><button class="btn" onclick="expAll()">Download FULL raw dump - all students, paid + pending (CSV)</button> <button class="btn" onclick="expCur()">Download current-semester pending dump (CSV)</button> <span class="mu">every student with pending in the current semester, for the filters selected above; includes the "if unverified is counted" amount</span></div>
 <div id="k" style="margin-bottom:14px"></div>
 <div class="g2"><div class="c"><h3>Campus-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="cm"></div></div>
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
@@ -267,7 +268,7 @@ if(sl.length){var X=0,F1=0,F2=0;sl.forEach(function(r){F1+=num(r['Sem1 Fee']);F2
    +'<span style="color:#475569">Example: Year 1 &#8377;1,92,500 + Registration &#8377;30,000 + Caution &#8377;30,000 = &#8377;2,52,500. &minus; &#8377;1,10,000 = &#8377;1,42,500; &divide; 2 = &#8377;71,250. So Sem 1 = &#8377;1,10,000 + &#8377;71,250 = &#8377;1,81,250 and Sem 2 = &#8377;71,250. Money received is applied to Sem 1 first, then Sem 2.</span><br>'
    +'<span style="color:#475569">For the '+sl.length.toLocaleString('en-IN')+' selected '+SPB+' students: Sem 1 fee '+fmt(F1)+' + Sem 2 fee '+fmt(F2)+' = '+fmt(X)+'. Later years (Year 2, 3, 4) and the 2023 / 2024 / 2025 batches: each Year fee is simply divided by 2 between its two semesters.</span></div>'}
 $('slg').innerHTML=sg;
-var rowsBy=function(k){var g=group(a,k);return Object.keys(g).map(function(n){return{n:n,a:sum(g[n],'Total Fee Paid Till Date'),b:sum(g[n],'Total Fee Pending Till Date')}}).sort(function(x,y){return y.b-x.b})};
+CURA=a;var rowsBy=function(k){var g=group(a,k);return Object.keys(g).map(function(n){return{n:n,a:sum(g[n],'Total Fee Paid Till Date'),b:sum(g[n],'Total Fee Pending Till Date')}}).sort(function(x,y){return y.b-x.b})};
 bars('cm',rowsBy('Campus_Name'));bars('bt',rowsBy('Batch').slice(0,12));
 var s=[];for(var i=1;i<=8;i++){var p=sum(a,'Sem'+i+(PJ?' PPaid':' Fee Paid')),q=sum(a,'Sem'+i+(PJ?' PPend':' Fee Pending')),ft=sum(a,'Sem'+i+(PJ?' PFee':' Fee'));if(ft>0)p=Math.max(0,Math.min(p,ft-q));if(p+q>0)s.push({n:'Sem '+i,a:p,b:q})}bars('sm',s);
 var MK=['Total Fee','Total Fee Paid','Total Fee Pending','Total Fee Till Date','Total Fee Paid Till Date','Total Fee Pending Till Date','_cf','_cp','_ce','Previous pending'];
@@ -628,6 +629,24 @@ tbl('f_d',['Promise date','Students','Pending at promise','Received since','Stil
 $('f_t').innerHTML=L.map(function(x){var r=x.r,d=x.d,s=SL[x.st.s];return'<tr><td>'+esc(r.Name)+'</td><td>'+esc(r.ID)+'</td><td>'+esc(r.Campus_Name)+'</td><td>'+esc(r.Batch)+'</td><td>'+esc(d.promise_date)+'</td><td>'+esc(d.reason)+'</td><td>'+esc(d.header||'Overall')+'</td><td>'+fmt(x.st.at)+'</td><td class="bad">'+fmt(x.st.cur)+'</td><td>'+fmt(x.st.pd)+'</td><td><span class="b '+s[1]+'">'+s[0]+'</span></td><td>'+esc(d.note||'')+'</td><td>'+esc(d.by||'')+'</td><td><button class="btn g" data-id="'+esc(r.ID)+'" onclick="openD(this.dataset.id)">Open</button></td></tr>'}).join('')||'<tr><td colspan="14" class="sub">No promises found. Add a disposition from the Students page.</td></tr>';sortAll()}
 
 var SPB='2026',SPR=110000;/* 2026 batch: Sem 1 = 80,000 laptop + 30,000 caution money + half of the rest of (Registration + Year 1 + Caution); Sem 2 = the other half */
+
+function expAll(){var H=['Name','ID','Campus','Batch','Program','Mode of payment','Status (till date)','Total fee (full course)','Total received (verified + unverified)','Total pending (full course)','Fee till date','Received till date','Pending till date','Verified till date','Unverified till date','Verified (all time)','Unverified (all time)','DRCC amount added','Current semester','Current sem fee','Current sem collected','Current sem pending','Previous sem pending'],i;
+  for(i=1;i<=8;i++)H.push('Sem '+i+' fee','Sem '+i+' paid','Sem '+i+' pending');
+  var rows=R.map(function(r){var fd=num(r['Total Fee Till Date']),rc=num(r['Total Fee Paid Till Date']),pd=num(r['Total Fee Pending Till Date']),st=fd<=0.5?'Nothing due yet':(pd<=0.5?'Fully paid':(rc<=0.5?'Not paid at all':'Partly paid'));
+    var o=[r.Name,r.ID,r.Campus_Name,r.Batch,r.Program_Name||'',r.Mode,st,Math.round(num(r['Total Fee'])),Math.round(num(r._rv)+num(r._ru)),Math.round(num(r['Total Fee Pending'])),Math.round(fd),Math.round(rc),Math.round(pd),Math.round(num(r._tv)),Math.round(num(r._tu)),Math.round(num(r._rv)),Math.round(num(r._ru)),Math.round(num(r._dr)),'Sem '+cs(r.Batch),Math.round(num(r._cf)),Math.round(num(r._cp)),Math.round(num(r._ce)),Math.round(num(r['Previous pending']))];
+    for(var k=1;k<=8;k++)o.push(Math.round(num(r['Sem'+k+' Fee'])),Math.round(num(r['Sem'+k+' Fee Paid'])),Math.round(num(r['Sem'+k+' Fee Pending'])));return o});
+  rows.sort(function(x,y){return y[12]-x[12]});
+  dl('full-student-dump-'+today()+'.csv',H,rows)}
+
+var CURA=[];
+function expCur(){var rows=[],tot=[0,0,0,0,0,0];
+  CURA.forEach(function(r){var cf=num(r._cf),cp=num(r._cp),ce=num(r._ce),o=Math.max(0,cp-(cf-ce)),pu=Math.max(0,ce-o);
+    if(ce<=0.5&&pu<=0.5)return;
+    rows.push([r.Name,r.ID,r.Campus_Name,r.Batch,r.Mode,'Sem '+cs(r.Batch),Math.round(cf),Math.round(cp),Math.round(ce),Math.round(o),Math.round(pu),Math.round(num(r._tv)),Math.round(num(r._tu))]);
+    tot[0]+=cf;tot[1]+=cp;tot[2]+=ce;tot[3]+=o;tot[4]+=pu});
+  rows.sort(function(x,y){return y[10]-x[10]||y[8]-x[8]});
+  rows.push(['TOTAL','','','','','',Math.round(tot[0]),Math.round(tot[1]),Math.round(tot[2]),Math.round(tot[3]),Math.round(tot[4]),'','']);
+  dl('current-sem-pending-dump.csv',['Name','ID','Campus','Batch','Mode of payment','Current semester','Current sem fee','Current sem collected','Current sem pending (as shown)','Unverified inside collected','Current sem pending if unverified is counted','Verified till date (all sems)','Unverified till date (all sems)'],rows)}
 var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
 var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Collections (daily) ================= */
