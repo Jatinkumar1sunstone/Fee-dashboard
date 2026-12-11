@@ -462,8 +462,14 @@ function feeBreak(r){var L=feeRows(r);if(!L)return '<div class="sub">Header-wise
    '<tr style="font-weight:700;background:#eef6fb"><td>Total</td><td '+R_+'>'+N(T.d)+'</td><td '+R_+'>'+N(T.p)+'</td><td '+R_+'>'+N(T.q)+'</td><td '+R_+'>100%</td><td></td><td></td></tr></tbody></table>'}
 /* Overview: student-wise pending funnel (which fee header / semester the pending belongs to) */
 /* pending (fee due till date minus received) per semester for one student */
-function semPend(r){var v=[0,0,0,0,0,0,0,0,0];(feeRows(r)||[]).forEach(function(x){v[x.s>=1&&x.s<=8?x.s:0]+=x.q});return v}
-function semPaid(r){var v=[0,0,0,0,0,0,0,0,0];(feeRows(r)||[]).forEach(function(x){v[x.s>=1&&x.s<=8?x.s:0]+=Math.min(x.a,x.d)});return v}
+function semBoth(r){var P=[0,0,0,0,0,0,0,0,0],Q=[0,0,0,0,0,0,0,0,0],td=today(),pool=(r&&r._I&&r.Batch===SPB)?{d:0,a:0}:null,ix=function(s){return s>=1&&s<=8?s:0},add=function(sm,d,a){a=Math.min(a,d);P[ix(sm)]+=a;Q[ix(sm)]+=Math.max(0,d-a)};
+  (feeRows(r)&&r._I||[]).forEach(function(x){if(!x.dl||x.dl>td)return;
+    if(pool&&x.sem===1){pool.d+=x.due;pool.a+=x.pb;return}/* 2026 batch: Registration + Year 1 + Caution money form one pool for Sem 1 / Sem 2 */
+    if(/^year\s*\d/i.test(x.h)){var half=x.due/2,a1=Math.min(x.pb,half);add(x.sem,half,a1);add(Math.min(8,x.sem+1),half,x.pb-a1)}else add(x.sem,x.due,x.pb)});
+  if(pool&&pool.d>0){var R=Math.min(SPR,pool.d),h=(pool.d-R)/2,s1=R+h,s2=h,a1=Math.min(pool.a,s1),a2=Math.min(Math.min(pool.a,pool.d)-a1,s2);add(1,s1,a1);add(2,s2,a2)}
+  return{P:P,Q:Q}}
+function semPend(r){return semBoth(r).Q}
+function semPaid(r){return semBoth(r).P}
 /* semester-wise Paid | Pending columns side by side (till date; yearly fees are split 50/50 into two semesters, paid money fills the first half first) */
 function semCols(list){var P=list.map(semPaid),Q=list.map(semPend),sc=[],nm=function(i){return i?'Sem '+i:'Other (no sem)'};
   for(var i=1;i<=8;i++)if(P.some(function(v){return v[i]>0.5})||Q.some(function(v){return v[i]>0.5}))sc.push(i);
