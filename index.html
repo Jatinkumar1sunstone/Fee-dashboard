@@ -474,10 +474,10 @@ function semPaid(r){return semBoth(r).P}
 function semCols(list){var P=list.map(semPaid),Q=list.map(semPend),sc=[],nm=function(i){return i?'Sem '+i:'Other (no sem)'};
   for(var i=1;i<=8;i++)if(P.some(function(v){return v[i]>0.5})||Q.some(function(v){return v[i]>0.5}))sc.push(i);
   if(P.some(function(v){return v[0]>0.5})||Q.some(function(v){return v[0]>0.5}))sc.push(0);
-  return{sc:sc,head:sc.map(function(i){return '<th>'+nm(i)+' paid</th><th>'+nm(i)+' pending</th>'}).join(''),
-   cells:function(j){return sc.map(function(i){var p=P[j][i],q=Q[j][i];return '<td style="color:#15803d">'+(p>0.5?fmt(p):'-')+'</td><td'+(q>0.5?' class="bad"':'')+'>'+(q>0.5?fmt(q):'-')+'</td>'}).join('')},
-   csvHead:sc.reduce(function(a,i){return a.concat([nm(i)+' paid',nm(i)+' pending'])},[]),
-   csv:function(j){return sc.reduce(function(a,i){return a.concat([Math.round(P[j][i]),Math.round(Q[j][i])])},[])}}}
+  return{sc:sc,head:sc.map(function(i){return '<th>'+nm(i)+' fee</th><th>'+nm(i)+' paid</th><th>'+nm(i)+' pending</th>'}).join(''),
+   cells:function(j){return sc.map(function(i){var p=P[j][i],q=Q[j][i];return '<td>'+((p+q)>0.5?fmt(p+q):'-')+'</td><td style="color:#15803d">'+(p>0.5?fmt(p):'-')+'</td><td'+(q>0.5?' class="bad"':'')+'>'+(q>0.5?fmt(q):'-')+'</td>'}).join('')},
+   csvHead:sc.reduce(function(a,i){return a.concat([nm(i)+' fee',nm(i)+' paid',nm(i)+' pending'])},[]),
+   csv:function(j){return sc.reduce(function(a,i){return a.concat([Math.round(P[j][i]+Q[j][i]),Math.round(P[j][i]),Math.round(Q[j][i])])},[])}}}
 function spBtn(r){return r._I?'<button class="btn g" style="padding:3px 9px;font-size:11px" data-id="'+esc(r.ID)+'" onclick="toggleSpO(this)">Fee &#9662;</button> '+atBtn(r):atBtn(r)}
 
 /* ---- Attendance (loaded only when someone clicks the button) ---- */
