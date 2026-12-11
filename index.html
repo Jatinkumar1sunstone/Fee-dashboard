@@ -6,7 +6,7 @@
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b2033;--mu:#6b7280;--bd:#e5e7ef;--ok:#16a34a;--bad:#ef4444;--ac:#4f46e5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.w{max-width:1200px;margin:0 auto;padding:16px}
+.w{max-width:none;width:100%;margin:0;padding:16px 24px;box-sizing:border-box}
 h1{font-size:22px;margin:0}.sub{color:var(--mu);font-size:13px}
 .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
 .btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer}
@@ -122,6 +122,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div id="k2" style="margin-bottom:14px"></div>
 <div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNVU=this.checked;UNV=UNVU;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label><label class="adm" style="cursor:pointer;display:block"><input type="checkbox" id="dr_on2" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> Add ₹1,00,000 for 2026-batch DRCC students who have a Prapti number <span class="mu">(admin only; set on the DRCC tab)</span></label></div>
 <div id="unvn" class="sub" style="margin:-6px 0 12px"></div>
+<div id="slg" class="sub" style="margin:-4px 0 12px"></div>
 <div id="k" style="margin-bottom:14px"></div>
 <div class="g2"><div class="c"><h3>Campus-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="cm"></div></div>
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
@@ -257,6 +258,15 @@ var cm=Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+c
 var cuX=[],cuO=0,cuP=0;if(!UNV){a.forEach(function(r){var o=Math.max(0,num(r._cp)-(num(r._cf)-num(r._ce)));if(o>0.5){cuO+=o;cuP+=Math.max(0,num(r._ce)-o)}else cuP+=num(r._ce)});
   if(cuO>0.5)cuX=[['Unverified inside Collected (not reduced from pending)',fmt(cuO)],['Current sem pending if unverified is counted',fmt(cuP)]]}
 $('k').innerHTML=[['Total (full course)',[['Students',a.length.toLocaleString('en-IN')],['Total fee',one('Total Fee')],['Total collected',one('Total Fee Paid')],['Total pending',one('Total Fee Pending')]]],['Till date',[['Total fee till date',fmt(td)],['Collected till date',fmt(pt)],['Pending till date',fmt(ov)],['Collection % (till date)',(td?pt/td*100:0).toFixed(1)+'%']]],['Current semester ('+cm+')',[['Current sem total',one('_cf')],['Current sem collected',one('_cp')],['Current sem pending',one('_ce')]].concat(cuX)],['Next semester (the one after the current: '+Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+Math.min(8,cs(b)+1)}).join(', ')+')',[['Next sem total',one('_nf')],['Next sem collected (advance)',one('_np')],['Next sem pending',one('_ne')]]],['Previous semesters',[['Previous sem pending',one('Previous pending')]]]].map(function(g){return '<div class="gh">'+g[0]+'</div><div class="kk">'+g[1].map(function(x){return kc(x[0],x[1])}).join('')+'</div>'}).join('');
+var sl=a.filter(function(r){return r.Batch===SPB}),sg='';
+if(sl.length){var X=0,F1=0,F2=0;sl.forEach(function(r){F1+=num(r['Sem1 Fee']);F2+=num(r['Sem2 Fee'])});X=F1+F2;
+  sg='<div style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a"><b>How Semester 1 / Semester 2 fee is calculated for the '+SPB+' batch</b><br>'
+   +'Pool = Registration + Year 1 fee + Caution money (the full amount of the first year).<br>'
+   +'<b>Sem 1 fee</b> = (&#8377;80,000 laptop + &#8377;30,000 caution money) + (Pool &minus; &#8377;80,000 &minus; &#8377;30,000) &divide; 2<br>'
+   +'<b>Sem 2 fee</b> = (Pool &minus; &#8377;80,000 &minus; &#8377;30,000) &divide; 2<br>'
+   +'<span style="color:#475569">Example: Year 1 &#8377;1,92,500 + Registration &#8377;30,000 + Caution &#8377;30,000 = &#8377;2,52,500. &minus; &#8377;1,10,000 = &#8377;1,42,500; &divide; 2 = &#8377;71,250. So Sem 1 = &#8377;1,10,000 + &#8377;71,250 = &#8377;1,81,250 and Sem 2 = &#8377;71,250. Money received is applied to Sem 1 first, then Sem 2.</span><br>'
+   +'<span style="color:#475569">For the '+sl.length.toLocaleString('en-IN')+' selected '+SPB+' students: Sem 1 fee '+fmt(F1)+' + Sem 2 fee '+fmt(F2)+' = '+fmt(X)+'. Later years (Year 2, 3, 4) and the 2023 / 2024 / 2025 batches: each Year fee is simply divided by 2 between its two semesters.</span></div>'}
+$('slg').innerHTML=sg;
 var rowsBy=function(k){var g=group(a,k);return Object.keys(g).map(function(n){return{n:n,a:sum(g[n],'Total Fee Paid Till Date'),b:sum(g[n],'Total Fee Pending Till Date')}}).sort(function(x,y){return y.b-x.b})};
 bars('cm',rowsBy('Campus_Name'));bars('bt',rowsBy('Batch').slice(0,12));
 var s=[];for(var i=1;i<=8;i++){var p=sum(a,'Sem'+i+(PJ?' PPaid':' Fee Paid')),q=sum(a,'Sem'+i+(PJ?' PPend':' Fee Pending')),ft=sum(a,'Sem'+i+(PJ?' PFee':' Fee'));if(ft>0)p=Math.max(0,Math.min(p,ft-q));if(p+q>0)s.push({n:'Sem '+i,a:p,b:q})}bars('sm',s);
