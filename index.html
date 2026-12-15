@@ -421,10 +421,10 @@ function fetchData(quiet,done){post({action:'data'},function(j){
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(done)done()})}
 function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(SHA)attLoad(function(){if(pg===1)draw()});if(!API||document.body.classList.contains('locked'))return;
-  ldBegin(4,'Data refresh ho raha hai...');
-  fetchData(true,function(){drLoad(ldStep);ldStep()});
-  ftdLoad(ldStep);
-  dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
+  var nop=function(){};$('src').textContent='Refreshing data...';/* no full-screen loader here: the loader is shown only once, when the page is opened */
+  fetchData(true,function(){drLoad(nop)});
+  ftdLoad(nop);
+  dLoad(function(){if(pg===2)drawS();if(pg===3)drawF()})}
 /* auto-refresh is OFF: data reloads only when you press Refresh (or sign in) */
 var YEARLY=['ADYPU','VGUJ'];/* these campuses charge fees yearly, not per semester */
 function splitYear(r){if(YEARLY.indexOf(String(r.Campus_Name).trim().toUpperCase())<0)return;
@@ -760,7 +760,7 @@ var cd=cacheGet('data'),cf=cacheGet('ftd'),cdr=cacheGet('drcc');if(cdr&&cdr.o){(
 if(cf&&cf.o)FTD=cf.o.map(normF);
 if(cd&&cd.o&&cd.o.rows)load(cd.o.rows,'Saved data from '+new Date(cd.ts).toLocaleString('en-IN')+' · refreshing...',false);
 var hasC=!!(cd&&cd.o&&cd.o.rows&&cd.o.rows.length);/* saved data is already on screen: refresh quietly in the background, no blocking loader */
-if(!hasC)ldBegin(4,'Data load ho raha hai...');
+ldBegin(4,'Data load ho raha hai...');/* loader once, when the page opens */
 fetchData(hasC,function(){drLoad(ldStep);ldStep()});
 ftdLoad(ldStep);
 dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
