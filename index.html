@@ -181,6 +181,12 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c" style="margin-bottom:12px"><h3>Daily collection</h3><div class="lg" id="c_lg"></div><div id="c_g"></div></div>
 <div class="g2"><div class="c"><h3>Day-wise collection</h3><div class="tw" style="max-height:440px;overflow:auto"><table id="c_t" style="min-width:420px"></table></div></div>
 <div class="c"><h3>Campus-wise collection (selected range)</h3><div class="tw"><table id="c_cm" style="min-width:420px"></table></div></div></div>
+<div class="c" style="margin-top:12px"><h3>Payment requests raised by students (by raised date)</h3>
+<div class="sub" id="r_note" style="margin-bottom:8px">Raised = payment requests students submitted on that day. Verified / Pending verification / Rejected = the current status of those requests. Uses the campus filter and the From / to dates above.</div>
+<div id="r_k"></div>
+<div class="fl" style="align-items:center;margin:8px 0"><button class="btn" onclick="expR()">Download day-wise CSV</button><button class="btn g" onclick="expRL()">Download payment list CSV</button></div>
+<div class="g2"><div><div class="sub" style="font-weight:700;margin-bottom:4px">Day-wise (selected range)</div><div class="tw" style="max-height:440px;overflow:auto"><table id="r_t" style="min-width:640px"></table></div></div>
+<div><div class="sub" style="font-weight:700;margin-bottom:4px">Campus-wise (selected range)</div><div class="tw"><table id="r_cm" style="min-width:640px"></table></div></div></div></div>
 </div>
 <div id="md"><div class="box"><h3 id="m_t" style="margin-bottom:4px"></h3><div class="sub" id="m_i" style="margin-bottom:10px"></div><div id="m_b" style="margin-bottom:12px;max-height:230px;overflow:auto"></div>
 <div class="sub" style="font-weight:700;color:var(--tx)">Add a new disposition</div><div id="m_f" class="sub" style="margin:4px 0 2px"></div><select id="m_r"><option value="">Select reason</option><option>Promised to pay (gave a date)</option><option>Loan in process</option><option>Discussed with parents</option><option>Waiting for scholarship / refund</option><option>Not picking up calls</option><option>Refused to pay fees</option><option>Financial problem</option><option>Other</option></select>
@@ -442,7 +448,7 @@ function fetchData(quiet,done){post({action:'data'},function(j){
 function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(SHA)attLoad(function(){if(pg===1)draw()});if(!API||document.body.classList.contains('locked'))return;
   var nop=function(){};$('src').textContent='Refreshing data...';/* no full-screen loader here: the loader is shown only once, when the page is opened */
   fetchData(true,function(){drLoad(nop)});
-  ftdLoad(nop);
+  ftdLoad(nop);reqLoad(nop);
   dLoad(function(){if(pg===2)drawS();if(pg===3)drawF()})}
 /* auto-refresh is OFF: data reloads only when you press Refresh (or sign in) */
 var YEARLY=['ADYPU','VGUJ'];/* these campuses charge fees yearly, not per semester */
@@ -682,6 +688,29 @@ function expCur(){var rows=[],tot=[0,0,0,0,0,0];
   dl('current-sem-pending-dump.csv',['Name','ID','Campus','Batch','Mode of payment','Current semester','Current sem fee','Current sem received (verified + unverified)','Current sem verified','Current sem unverified','CURRENT SEM NOT RECEIVED (Verified + Unverified amount is counted here)','Current sem pending (as on dashboard: verified money only)','Verified till date (all sems)','Unverified till date (all sems)'],rows)}
 var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
 var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
+/* ================= Payment requests (raised / verified / unverified / rejected) ================= */
+var REQ=[],REQERR='',RROWS=null,RLIST=[];
+function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});REQERR=''}else REQERR=j.err||'error';if(pg===4)drawC();if(cb)cb()})}
+function rSum(L){var o={R:{n:0,a:0},V:{n:0,a:0},U:{n:0,a:0},X:{n:0,a:0}};L.forEach(function(r){o.R.n++;o.R.a+=r.t;var k=r.st==='V'?'V':r.st==='U'?'U':r.st==='R'?'X':'';if(k){o[k].n++;o[k].a+=r.t}});return o}
+function rCells(o){return[o.R.n,fmt(o.R.a),o.V.n,fmt(o.V.a),o.U.n,fmt(o.U.a),o.X.n,fmt(o.X.a)]}
+function rRaw(o){return[o.R.n,Math.round(o.R.a),o.V.n,Math.round(o.V.a),o.U.n,Math.round(o.U.a),o.X.n,Math.round(o.X.a)]}
+function drawR(){var a0=$('c_a').value,b0=$('c_b').value,cc=MS.cc,t=today();
+  $('r_note').textContent=REQERR?(REQERR==='unknown action'?'Payment requests need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load payment requests ('+REQERR+').'):(REQ.length?'Raised = payment requests students submitted on that day. Verified / Pending verification / Rejected = the current status of those requests. Uses the campus filter and the From / to dates above.':'No payment request data loaded yet.');
+  var base=REQ.filter(function(r){return!cc.length||cc.indexOf(r.c)>-1}),rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),td=rSum(base.filter(function(r){return r.d===t})),rs=rSum(rg),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
+  var kc=function(l,o,col){return '<div class="c"'+(col?' style="border-left:4px solid '+col+'"':'')+'><div class="l">'+l+'</div><div class="v">'+fmt(o.a)+' <small>'+o.n.toLocaleString('en-IN')+' payments</small></div></div>'},
+      grp=function(title,o){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Raised',o.R,'#0b1f4b')+kc('Verified',o.V,'#16a34a')+kc('Pending verification (unverified)',o.U,'#f97316')+kc('Rejected',o.X,'#dc2626')+'</div>'};
+  $('r_k').innerHTML=grp('Raised TODAY · '+t+(td.R.n===0&&last?' <span class="mu" style="text-transform:none">(nothing raised today yet · latest raised date: '+last+')</span>':''),td)+grp('Selected range · '+esc(a0)+' to '+esc(b0),rs);
+  var hd=['Date','Raised #','Raised &#8377;','Verified #','Verified &#8377;','Pending #','Pending &#8377;','Rejected #','Rejected &#8377;'],hdr=['Date','Raised count','Raised amount','Verified count','Verified amount','Pending count','Pending amount','Rejected count','Rejected amount'];
+  var by={};rg.forEach(function(r){(by[r.d]=by[r.d]||[]).push(r)});
+  var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'})},days=Object.keys(by).sort().reverse();
+  RROWS={head:hdr,rows:days.slice().reverse().map(function(d){return[d].concat(rRaw(rSum(by[d])))})};
+  tbl('r_t',hd,days.map(function(d){return[d+' ('+DN(d)+')'].concat(rCells(rSum(by[d])))}),days.length?['Total'].concat(rCells(rs)):null);
+  var cm={};rg.forEach(function(r){(cm[r.c||'-']=cm[r.c||'-']||[]).push(r)});
+  var ck=Object.keys(cm).sort(function(x,y){return rSum(cm[y]).R.a-rSum(cm[x]).R.a});
+  tbl('r_cm',['Campus'].concat(hd.slice(1)),ck.map(function(k){return[k].concat(rCells(rSum(cm[k])))}),ck.length?['Total'].concat(rCells(rs)):null);
+  RLIST=rg.slice().sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0}).map(function(r){return[r.pid,r.sid,r.n,r.c,r.b,r.d,r.pd,Math.round(r.t),r.m,r.st==='V'?'Verified':r.st==='U'?'Unverified':r.st==='R'?'Rejected':'Other',r.rm||'']})}
+function expR(){if(!RROWS||!RROWS.rows.length){alert('No data');return}dl('payment-requests-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',RROWS.head,RROWS.rows)}
+function expRL(){if(!RLIST.length){alert('No data');return}dl('payment-requests-list-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',['Payment ID','Student ID','Name','Campus','Batch','Raised date','Payment date','Amount','Payment mode','Status','Remark'],RLIST)}
 /* ================= Collections (daily) ================= */
 function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
   return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m,vd:vdn(r.vd)}}
@@ -746,7 +775,7 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var cm={};rg.forEach(function(r){var m=cm[r.c||'-']=cm[r.c||'-']||{v:0,u:0,L:[]};m.v+=r.v;m.u+=r.u;m.L.push(r)});
   var cr=Object.keys(cm).sort(function(x,y){return(cv?cm[y].v:0)+(cu?cm[y].u:0)-(cv?cm[x].v:0)-(cu?cm[x].u:0)});
   tbl('c_cm',['Campus'].concat(cv?['Verified']:[],cu?['Unverified']:[],['Total','Payments']),cr.map(function(k){var m=cm[k];return[k].concat(cv?[fmt(m.v)]:[],cu?[fmt(m.u)]:[],[fmt((cv?m.v:0)+(cu?m.u:0)),agg(m.L).n])}),cr.length?['Total'].concat(cv?[fmt(rg.reduce(function(s,r){return s+r.v},0))]:[],cu?[fmt(rg.reduce(function(s,r){return s+r.u},0))]:[],[fmt(rs),agg(rg).n]):null);
-  sortAll()}
+  drawR();sortAll()}
 function expC(){if(!CROWS.rows||!CROWS.rows.length){alert('No data');return}dl('collection-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',CROWS.head,CROWS.rows)}
 /* Overview student list -> CSV (all matching students, not only the ones shown on screen) */
 var RN=function(v){return Math.round(num(v))},RT=function(r){return(r._tv||0)+(r._tu||0)};
@@ -783,7 +812,7 @@ if(cd&&cd.o&&cd.o.rows)load(cd.o.rows,'Saved data from '+new Date(cd.ts).toLocal
 var hasC=!!(cd&&cd.o&&cd.o.rows&&cd.o.rows.length);/* saved data is already on screen: refresh quietly in the background, no blocking loader */
 ldBegin(4,'Data load ho raha hai...');/* loader once, when the page opens */
 fetchData(hasC,function(){drLoad(ldStep);ldStep()});
-ftdLoad(ldStep);
+ftdLoad(ldStep);reqLoad(function(){});
 dLoad(function(){if(pg===2)drawS();if(pg===3)drawF();ldStep()})}
 function signin(){var e=document.getElementById('em').value.trim().toLowerCase(),p=document.getElementById('pw').value,er=document.getElementById('er');
 if(!API){er.textContent='Setup is not finished: the Apps Script link (API) is missing.';return}
