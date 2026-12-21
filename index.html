@@ -173,7 +173,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <button class="btn g" onclick="preset('today')">Today</button><button class="btn g" onclick="preset('yest')">Yesterday</button><button class="btn g" onclick="preset('7d')">Last 7 days</button><button class="btn g" onclick="preset('mtd')">This month</button><button class="btn g" onclick="preset('lm')">Last month</button>
 <span class="sub">Month:</span><input type="month" id="c_m" onchange="setMonth(this.value)">
 <span class="sub">From</span><input type="date" id="c_a" onchange="drawC()"><span class="sub">to</span><input type="date" id="c_b" onchange="drawC()">
-<span id="c_c"></span>
+<span id="c_c"></span><span id="c_bt"></span>
 <span class="sub">Date basis:</span><select id="c_s" onchange="drawC()"><option value="p">Payment date</option><option value="v">Verification date (verified amount only)</option></select>
 <label class="sub" style="cursor:pointer"><input type="checkbox" id="c_v" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#16a34a">Verified</b></label>
 <label class="sub" style="cursor:pointer"><input type="checkbox" id="c_u" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#f97316">Unverified</b></label>
@@ -181,12 +181,10 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c" style="margin-bottom:12px"><h3>Daily collection</h3><div class="lg" id="c_lg"></div><div id="c_g"></div></div>
 <div class="g2"><div class="c"><h3>Day-wise collection</h3><div class="tw" style="max-height:440px;overflow:auto"><table id="c_t" style="min-width:420px"></table></div></div>
 <div class="c"><h3>Campus-wise collection (selected range)</h3><div class="tw"><table id="c_cm" style="min-width:420px"></table></div></div></div>
-<div class="c" style="margin-top:12px"><h3>Payment requests raised by students (by raised date)</h3>
-<div class="sub" id="r_note" style="margin-bottom:8px">Raised = payment requests students submitted on that day. Verified / Pending verification / Rejected = the current status of those requests. Uses the campus filter and the From / to dates above.</div>
-<div id="r_k"></div>
-<div class="fl" style="align-items:center;margin:8px 0"><button class="btn" onclick="expR()">Download day-wise CSV</button><button class="btn g" onclick="expRL()">Download payment list CSV</button></div>
-<div class="g2"><div><div class="sub" style="font-weight:700;margin-bottom:4px">Day-wise (selected range)</div><div class="tw" style="max-height:440px;overflow:auto"><table id="r_t" style="min-width:640px"></table></div></div>
-<div><div class="sub" style="font-weight:700;margin-bottom:4px">Campus-wise (selected range)</div><div class="tw"><table id="r_cm" style="min-width:640px"></table></div></div></div></div>
+<div class="c" style="margin-top:12px"><h3>Campus &times; Batch report</h3>
+<div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Period:</span><select id="r_p" onchange="drawR()"><option value="t">Today</option><option value="y">Yesterday</option><option value="m">This month (MTD)</option><option value="r">Selected range (From / to dates above)</option></select><button class="btn" onclick="expR()">Download CSV</button><button class="btn g" onclick="expRL()">Download payment list CSV</button></div>
+<div class="sub" id="r_note" style="margin-bottom:8px"></div>
+<div class="tw"><table id="r_t" style="min-width:760px"></table></div></div>
 </div>
 <div id="md"><div class="box"><h3 id="m_t" style="margin-bottom:4px"></h3><div class="sub" id="m_i" style="margin-bottom:10px"></div><div id="m_b" style="margin-bottom:12px;max-height:230px;overflow:auto"></div>
 <div class="sub" style="font-weight:700;color:var(--tx)">Add a new disposition</div><div id="m_f" class="sub" style="margin:4px 0 2px"></div><select id="m_r"><option value="">Select reason</option><option>Promised to pay (gave a date)</option><option>Loan in process</option><option>Discussed with parents</option><option>Waiting for scholarship / refund</option><option>Not picking up calls</option><option>Refused to pay fees</option><option>Financial problem</option><option>Other</option></select>
@@ -197,7 +195,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-var R=[],MS={om:[],ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op,Mode:MS.om};
+var R=[],MS={om:[],ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[],cb:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op,Mode:MS.om};
 var num=function(v){var n=parseFloat(String(v==null?'':v).replace(/[₹,\s]/g,''));return isNaN(n)?0:n};
 var fmt=function(n){n=Math.round(n);return '₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' L':n.toLocaleString('en-IN'))};
 var $=function(i){return document.getElementById(i)};
@@ -211,7 +209,7 @@ $(el).innerHTML=rows.map(function(r){var t=r.a+r.b;return '<div class="r"><div c
 function single(el,rows){var mx=Math.max.apply(null,rows.map(function(r){return r.v}).concat([1]));
 $(el).innerHTML=rows.map(function(r){return '<div class="r"><div class="n" title="'+r.n+'">'+r.n+'</div><div class="bar"><i class="o" style="width:'+(r.v/mx*100)+'%"></i></div><div>'+fmt(r.v)+'</div></div>'}).join('')||'<div class="sub">No data</div>'}
 /* ---- multi-select filters ---- */
-var MSLAB={},MSTXT={},MSCB={om:function(){draw()},ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()},cc:function(){drawC()}};
+var MSLAB={},MSTXT={},MSCB={om:function(){draw()},ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()},cc:function(){drawC()},cb:function(){drawC()}};
 function msText(id){var s=MS[id];return !s.length?MSLAB[id]:(s.length===1?(MSTXT[id][s[0]]||s[0]):MSLAB[id].replace(/^All /,'')+': '+s.length+' selected')}
 function msHtml(id,label,opts){var s=MS[id],L=opts.map(function(o){return Array.isArray(o)?o:[o,o]});MSLAB[id]=label;MSTXT[id]={};L.forEach(function(o){MSTXT[id][o[0]]=o[1]});
   for(var i=s.length-1;i>=0;i--)if(!MSTXT[id].hasOwnProperty(s[i]))s.splice(i,1);
@@ -690,33 +688,38 @@ var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
 var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Payment requests (raised / verified / unverified / rejected) ================= */
 var REQ=[],REQERR='',RROWS=null,RLIST=[];
-function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});REQERR=''}else REQERR=j.err||'error';if(pg===4)drawC();if(cb)cb()})}
+function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});REQERR=''}else REQERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
 function rSum(L){var o={R:{n:0,a:0},V:{n:0,a:0},U:{n:0,a:0},X:{n:0,a:0}};L.forEach(function(r){o.R.n++;o.R.a+=r.t;var k=r.st==='V'?'V':r.st==='U'?'U':r.st==='R'?'X':'';if(k){o[k].n++;o[k].a+=r.t}});return o}
-function rCells(o){return[o.R.n,fmt(o.R.a),o.V.n,fmt(o.V.a),o.U.n,fmt(o.U.a),o.X.n,fmt(o.X.a)]}
-function rRaw(o){return[o.R.n,Math.round(o.R.a),o.V.n,Math.round(o.V.a),o.U.n,Math.round(o.U.a),o.X.n,Math.round(o.X.a)]}
-function drawR(){var a0=$('c_a').value,b0=$('c_b').value,cc=MS.cc,t=today();
-  $('r_note').textContent=REQERR?(REQERR==='unknown action'?'Payment requests need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load payment requests ('+REQERR+').'):(REQ.length?'Raised = payment requests students submitted on that day. Verified / Pending verification / Rejected = the current status of those requests. Uses the campus filter and the From / to dates above.':'No payment request data loaded yet.');
-  var base=REQ.filter(function(r){return!cc.length||cc.indexOf(r.c)>-1}),rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),td=rSum(base.filter(function(r){return r.d===t})),rs=rSum(rg),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
-  var kc=function(l,o,col){return '<div class="c"'+(col?' style="border-left:4px solid '+col+'"':'')+'><div class="l">'+l+'</div><div class="v">'+fmt(o.a)+' <small>'+o.n.toLocaleString('en-IN')+' payments</small></div></div>'},
-      grp=function(title,o){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Raised',o.R,'#0b1f4b')+kc('Verified',o.V,'#16a34a')+kc('Pending verification (unverified)',o.U,'#f97316')+kc('Rejected',o.X,'#dc2626')+'</div>'};
-  $('r_k').innerHTML=grp('Raised TODAY · '+t+(td.R.n===0&&last?' <span class="mu" style="text-transform:none">(nothing raised today yet · latest raised date: '+last+')</span>':''),td)+grp('Selected range · '+esc(a0)+' to '+esc(b0),rs);
-  var hd=['Date','Raised #','Raised &#8377;','Verified #','Verified &#8377;','Pending #','Pending &#8377;','Rejected #','Rejected &#8377;'],hdr=['Date','Raised count','Raised amount','Verified count','Verified amount','Pending count','Pending amount','Rejected count','Rejected amount'];
-  var by={};rg.forEach(function(r){(by[r.d]=by[r.d]||[]).push(r)});
-  var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'})},days=Object.keys(by).sort().reverse();
-  RROWS={head:hdr,rows:days.slice().reverse().map(function(d){return[d].concat(rRaw(rSum(by[d])))})};
-  tbl('r_t',hd,days.map(function(d){return[d+' ('+DN(d)+')'].concat(rCells(rSum(by[d])))}),days.length?['Total'].concat(rCells(rs)):null);
-  var cm={};rg.forEach(function(r){(cm[r.c||'-']=cm[r.c||'-']||[]).push(r)});
-  var ck=Object.keys(cm).sort(function(x,y){return rSum(cm[y]).R.a-rSum(cm[x]).R.a});
-  tbl('r_cm',['Campus'].concat(hd.slice(1)),ck.map(function(k){return[k].concat(rCells(rSum(cm[k])))}),ck.length?['Total'].concat(rCells(rs)):null);
-  RLIST=rg.slice().sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0}).map(function(r){return[r.pid,r.sid,r.n,r.c,r.b,r.d,r.pd,Math.round(r.t),r.m,r.st==='V'?'Verified':r.st==='U'?'Unverified':r.st==='R'?'Rejected':'Other',r.rm||'']})}
-function expR(){if(!RROWS||!RROWS.rows.length){alert('No data');return}dl('payment-requests-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',RROWS.head,RROWS.rows)}
-function expRL(){if(!RLIST.length){alert('No data');return}dl('payment-requests-list-'+$('c_a').value+'-to-'+$('c_b').value+'.csv',['Payment ID','Student ID','Name','Campus','Batch','Raised date','Payment date','Amount','Payment mode','Status','Remark'],RLIST)}
+function inCB(c,b){var cc=MS.cc,bb=MS.cb;return(!cc.length||cc.indexOf(c)>-1)&&(!bb.length||bb.indexOf(String(b==null?'':b).trim())>-1)}
+function cardsGrp(title,a,b){var c=agg(FTD.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b})),q=rSum(REQ.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b}));
+  var k=function(l,amt,n,col,sub){return '<div class="c" style="border-left:4px solid '+col+'"><div class="l">'+l+'</div><div class="v">'+fmt(amt)+' <small>'+n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'};
+  return '<div class="gh">'+title+'</div><div class="kk">'+k('Collected',c.t,c.n,'#0891b2','money received (by payment date)')+k('Raised',q.R.a,q.R.n,'#0b1f4b','requests submitted by students')+k('Verified',q.V.a,q.V.n,'#16a34a','of the raised')+k('Unverified (pending)',q.U.a,q.U.n,'#f97316','of the raised')+k('Rejected',q.X.a,q.X.n,'#dc2626','of the raised')+'</div>'}
+function drawR(){var t=today(),p=$('r_p').value,a,b,lab;
+  if(p==='y'){a=b=addD(t,-1);lab='Yesterday · '+a}else if(p==='m'){a=t.slice(0,8)+'01';b=t;lab='This month · '+t.slice(0,7)}else if(p==='r'){a=$('c_a').value;b=$('c_b').value;lab='Selected range · '+a+' to '+b}else{a=b=t;lab='Today · '+t}
+  $('r_note').textContent=REQERR?(REQERR==='unknown action'?'Payment requests need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load payment requests ('+REQERR+').'):lab+'  ·  Collected = money received by payment date. Raised = requests submitted that day; Verified / Unverified / Rejected = the current status of those requests. Campus and Batch filters above apply.';
+  var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],Q:[]}};
+  FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d>=a&&r.d<=b)slot(r.c,r.b).F.push(r)});
+  var QL=REQ.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b});QL.forEach(function(r){slot(r.c,r.b).Q.push(r)});
+  var K=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0});
+  var cell=function(amt,n){return n?fmt(amt)+' <span class="mu">('+n.toLocaleString('en-IN')+')</span>':'<span class="mu">-</span>'},raw=[],csv=[],T={F:agg([]),Q:rSum([])};
+  var all={F:[],Q:QL};K.forEach(function(m){all.F=all.F.concat(m.F)});
+  var one=function(F,Q){var c=agg(F),q=rSum(Q);return{c:c,q:q}};
+  var rows=K.map(function(m){var o=one(m.F,m.Q);raw.push([o.c.t,o.q.R.a,o.q.V.a,o.q.U.a,o.q.X.a]);csv.push([m.c,m.b,Math.round(o.c.t),o.c.n,Math.round(o.q.R.a),o.q.R.n,Math.round(o.q.V.a),o.q.V.n,Math.round(o.q.U.a),o.q.U.n,Math.round(o.q.X.a),o.q.X.n]);
+    return[esc(m.c)+' &middot; '+esc(m.b),cell(o.c.t,o.c.n),cell(o.q.R.a,o.q.R.n),cell(o.q.V.a,o.q.V.n),cell(o.q.U.a,o.q.U.n),cell(o.q.X.a,o.q.X.n)]}),
+    tt=one(all.F,all.Q);
+  tbl('r_t',['Campus &middot; Batch','Collected (payments)','Raised','Verified','Unverified (pending)','Rejected'],rows,K.length?['Total',cell(tt.c.t,tt.c.n),cell(tt.q.R.a,tt.q.R.n),cell(tt.q.V.a,tt.q.V.n),cell(tt.q.U.a,tt.q.U.n),cell(tt.q.X.a,tt.q.X.n)]:null);
+  Array.prototype.forEach.call($('r_t').querySelectorAll('tbody tr:not(.tot)'),function(tr,i){Array.prototype.forEach.call(tr.querySelectorAll('td'),function(td,j){if(j&&raw[i])td.setAttribute('data-v',Math.round(raw[i][j-1]))})});
+  if(!K.length)$('r_t').innerHTML='<tbody><tr><td class="sub">Nothing for this period and filters.</td></tr></tbody>';
+  RROWS={head:['Campus','Batch','Collected amount','Collected payments','Raised amount','Raised payments','Verified amount','Verified payments','Unverified amount','Unverified payments','Rejected amount','Rejected payments'],rows:csv,a:a,b:b};
+  RLIST=QL.slice().sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0}).map(function(r){return[r.pid,r.sid,r.n,r.c,r.b,r.d,r.pd,Math.round(r.t),r.m,r.st==='V'?'Verified':r.st==='U'?'Unverified':r.st==='R'?'Rejected':'Other',r.rm||'']})}
+function expR(){if(!RROWS||!RROWS.rows.length){alert('No data');return}dl('campus-batch-report-'+RROWS.a+(RROWS.a===RROWS.b?'':'-to-'+RROWS.b)+'.csv',RROWS.head,RROWS.rows)}
+function expRL(){if(!RLIST.length){alert('No data');return}dl('payment-requests-list-'+RROWS.a+(RROWS.a===RROWS.b?'':'-to-'+RROWS.b)+'.csv',['Payment ID','Student ID','Name','Campus','Batch','Raised date','Payment date','Amount','Payment mode','Status','Remark'],RLIST)}
 /* ================= Collections (daily) ================= */
 function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
   return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m,vd:vdn(r.vd)}}
 function vdn(x){var d=String(x==null?'':x).trim();if(!d)return '';var m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);if(/^\d{5}(\.\d+)?$/.test(d))return xd(d);return d.slice(0,10)}
 function ftdLoad(cb){post({action:'ftd'},function(j){if(j.ok){FTD=(j.rows||[]).map(normF);FTDERR='';cacheSet('ftd',j.rows||[])}else FTDERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
-function fillC(){var u=Array.from(new Set(FTD.map(function(r){return r.c}).filter(Boolean))).sort();$('c_c').innerHTML=msHtml('cc','All campuses',u)}
+function fillC(){var L=FTD.concat(REQ),u=Array.from(new Set(L.map(function(r){return r.c}).filter(Boolean))).sort(),b=Array.from(new Set(L.map(function(r){return String(r.b==null?'':r.b).trim()}).filter(Boolean))).sort();$('c_c').innerHTML=msHtml('cc','All campuses',u);$('c_bt').innerHTML=msHtml('cb','All batches',b)}
 function addD(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 function setR(a,b){$('c_a').value=a;$('c_b').value=b;$('c_m').value=a.slice(0,7)===b.slice(0,7)?a.slice(0,7):'';drawC()}
 function monthEnd(m){var y=+m.slice(0,4),mo=+m.slice(5,7);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)}
@@ -745,7 +748,7 @@ function ptSel(i){if(!CPT)return;var P=CPT,N=function(v){return '\u20B9'+Math.ro
 function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'01';$('c_b').value=t;$('c_m').value=t.slice(0,7)}
   var a0=$('c_a').value,b0=$('c_b').value,cv=$('c_v').checked,cu=$('c_u').checked,cc=MS.cc;
   $('c_note').textContent=FTDERR?(FTDERR==='unknown action'?'Collections need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load collections ('+FTDERR+').'):(FTD.length?'':'No collection data loaded yet.');
-  var base=FTD.filter(function(r){return!cc.length||cc.indexOf(r.c)>-1}),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
+  var base=FTD.filter(function(r){return inCB(r.c,r.b)}),last=base.reduce(function(m,r){return r.d>m?r.d:m},'');
   var kc=function(l,v,sm){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+v+(sm?' <small>'+sm+'</small>':'')+'</div></div>'},
       grp=function(title,g){return '<div class="gh">'+title+'</div><div class="kk">'+kc('Verified',fmt(g.v))+kc('Unverified',fmt(g.u))+kc('Total collected',fmt(g.t))+kc('Payments',g.n.toLocaleString('en-IN'))+'</div>'};
   var vb=$('c_s').value==='v',baseV=base.filter(function(r){return r.vd&&r.v>0}),
@@ -757,7 +760,7 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var td=agg(P0.filter(function(r){return r.d===t})),mt=agg(P0.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
       rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
   var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
-  $('c_k').innerHTML=grp('Today\'s collection (FTD) · '+t+(td.t===0&&last?' <span class="mu" style="text-transform:none">(nothing recorded today yet · latest data: '+last+')</span>':''),td)+grp('This month collection (MTD) · '+t.slice(0,7),mt)+vg('Verified TODAY (by verification date) · '+t+(vt.v===0?' <span class="mu" style="text-transform:none">(nothing verified today yet'+(lastV?' · latest verification date: '+lastV:'')+')</span>':''),vt,'Paid today &amp; verified today','Paid earlier, verified today')+vg('Verified THIS MONTH (by verification date) · '+t.slice(0,7),vm,'Paid this month','Paid earlier, verified this month')+
+  $('c_k').innerHTML=cardsGrp('TODAY · '+t,t,t)+cardsGrp('THIS MONTH (MTD) · '+t.slice(0,7),t.slice(0,8)+'01',t)+vg('Verified TODAY (by verification date) · '+t+(vt.v===0?' <span class="mu" style="text-transform:none">(nothing verified today yet'+(lastV?' · latest verification date: '+lastV:'')+')</span>':''),vt,'Paid today &amp; verified today','Paid earlier, verified today')+vg('Verified THIS MONTH (by verification date) · '+t.slice(0,7),vm,'Paid this month','Paid earlier, verified this month')+
     '<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+(vb?' <span class="mu" style="text-transform:none">(by verification date, verified amount only)</span>':'')+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
   /* chart */
   var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
