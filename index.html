@@ -185,7 +185,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Period:</span><select id="r_p" onchange="drawR()"><option value="t">Today</option><option value="y">Yesterday</option><option value="m">This month (MTD)</option><option value="r">Selected range (From / to dates above)</option></select><label class="sub" style="cursor:pointer"><input type="checkbox" id="r_h" onchange="drawR()" style="vertical-align:middle"> Hide rows with no activity in this period</label><span id="r_tw" hidden class="sub" style="white-space:nowrap">Monthly target due by <input type="date" id="r_td"></span><button class="btn" id="r_sv" onclick="saveTg()" hidden style="background:#16a34a">Save targets</button><button class="btn" onclick="expR()">Download CSV</button><button class="btn g" onclick="expRL()">Download payment list CSV</button></div>
 <div class="sub" id="r_note" style="margin-bottom:8px"></div>
 <div class="tw"><table id="r_t" style="min-width:760px"></table></div></div>
-<div class="c" style="margin-top:12px"><h3>Target till due date <span class="sub" style="font-weight:400">(set once, then it tracks collections against it)</span></h3>
+<div class="c" style="margin-top:12px"><h3>Target till due date <span class="sub" style="font-weight:400">(set once by Harshit / Nawal / Jatin, then it tracks collections against it)</span></h3>
 <div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Target from</span><input type="date" id="p_a" onchange="this.dataset.u=1;drawP()"><span class="sub">till</span><input type="date" id="p_b" onchange="this.dataset.u=1;drawP()"><label class="sub" style="cursor:pointer"><input type="checkbox" id="p_h" onchange="drawP()" style="vertical-align:middle"> Hide rows with no target</label><button class="btn" id="p_sv" onclick="saveTgP()" hidden style="background:#16a34a">Save targets</button><button class="btn" onclick="expP()">Download CSV</button></div>
 <div class="sub" id="p_note" style="margin-bottom:8px"></div>
 <div class="tw"><table id="p_t" style="min-width:760px"></table></div></div>
@@ -708,7 +708,7 @@ function monthEnd(t){var y=+t.slice(0,4),m=+t.slice(5,7);return t.slice(0,8).rep
 function tgCtx(){var t=today(),p=$('r_p').value,a,b,lab,kind='',key='';
   if(p==='y'){a=b=addD(t,-1);lab='Yesterday · '+a;kind='daily';key=a}else if(p==='m'){a=t.slice(0,8)+'01';b=t;lab='This month · '+t.slice(0,7)}else if(p==='r'){a=$('c_a').value;b=$('c_b').value;lab='Selected range · '+a+' to '+b}else{a=b=t;lab='Today · '+t;kind='daily';key=t}
   return{t:t,p:p,a:a,b:b,lab:lab,kind:kind,key:key}}
-function drawR(){var X=tgCtx(),t=X.t,p=X.p,a=X.a,b=X.b,lab=X.lab,kind=X.kind,key=X.key,hide=$('r_h')&&$('r_h').checked,hasT=!!kind,adm=(typeof ROLE!=='undefined'&&ROLE==='admin'),edit=hasT&&adm;
+function drawR(){var X=tgCtx(),t=X.t,p=X.p,a=X.a,b=X.b,lab=X.lab,kind=X.kind,key=X.key,hide=$('r_h')&&$('r_h').checked,hasT=!!kind,edit=hasT;
   var mEnd=p==='m'?monthEnd(t):'';
   $('r_tw').hidden=!(edit&&p==='m');$('r_sv').hidden=!edit;
   if(p==='m'&&!$('r_td').value||(p==='m'&&$('r_td').dataset.m!==key)){var se='';Object.keys(TG).forEach(function(k){if(k.indexOf('monthly|'+key+'|')===0&&TG[k].end)se=TG[k].end});$('r_td').value=se||mEnd;$('r_td').dataset.m=key}
@@ -751,7 +751,7 @@ function drawR(){var X=tgCtx(),t=X.t,p=X.p,a=X.a,b=X.b,lab=X.lab,kind=X.kind,key
   if(!K.length)$('r_t').innerHTML='<tbody><tr><td class="sub">Nothing for this period and filters.</td></tr></tbody>';
   RROWS={head:ch,rows:csv,a:a,b:b};
   RLIST=QL.slice().sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0}).map(function(r){return[r.pid,r.sid,r.n,r.c,r.b,r.d,r.pd,Math.round(r.t),r.m,r.st==='V'?'Verified':r.st==='U'?'Unverified':r.st==='R'?'Rejected':'Other',r.rm||'']})}
-function saveTg(){var X=tgCtx();if(!X.kind||ROLE!=='admin')return;var out=[],bad='',end=X.kind==='monthly'?($('r_td').value||monthEnd(X.t)):'';
+function saveTg(){var X=tgCtx();if(!X.kind)return;var out=[],bad='',end=X.kind==='monthly'?($('r_td').value||monthEnd(X.t)):'';
   Array.prototype.forEach.call($('r_t').querySelectorAll('input.tg'),function(i){var v=parseAmt(i.value),old=num(i.dataset.old);if(isNaN(v)){bad=i.value;return}
     var sameEnd=X.kind==='monthly'?((TG['monthly|'+X.key+'|'+i.dataset.c+'|'+i.dataset.b]||{}).end||'')===end:true;
     if(v!==old||(v>0&&!sameEnd))out.push({kind:X.kind,key:X.key,campus:i.dataset.c,batch:i.dataset.b,amount:v,end:end})});
@@ -765,7 +765,7 @@ function pCtx(){var t=today(),a=$('p_a').value,b=$('p_b').value;
     if(best){if(!a)a=best;if(!b)b=e}else{if(!a)a=t;if(!b)b=monthEnd(t.slice(0,7))}
     $('p_a').value=a;$('p_b').value=b}
   return{t:t,a:a,b:b}}
-function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=(typeof ROLE!=='undefined'&&ROLE==='admin'),hide=$('p_h').checked;
+function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hide=$('p_h').checked;
   $('p_sv').hidden=!adm;
   if(!a||!b||b<a){$('p_note').textContent='Choose a valid From date and Till date.';$('p_t').innerHTML='';return}
   var upto=t<b?t:b,left=b>=t?Math.round((new Date(b+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)+1:0;
@@ -791,7 +791,7 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=(typeof 
   Array.prototype.forEach.call($('p_t').querySelectorAll('tbody tr:not(.tot)'),function(tr,i){Array.prototype.forEach.call(tr.querySelectorAll('td'),function(td,j){if(j&&raw[i])td.setAttribute('data-v',Math.round(raw[i][j-1]))})});
   if(!K.length)$('p_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>';
   PROWS={head:['Campus','Batch','Current sem','Fee till date','Paid till date','Pending till date','Current sem fee','Current sem paid','Current sem pending','Target','Collected','Target achieved %','Target remaining','Needed per day','Verified','Unverified','Received on Alta app','Received on other modes'],rows:csv,a:a,b:b}}
-function saveTgP(){if(ROLE!=='admin')return;var X=pCtx(),a=X.a,b=X.b;if(!a||!b||b<a){alert('Choose a valid From and Till date first.');return}
+function saveTgP(){if(!PTG)return;var X=pCtx(),a=X.a,b=X.b;if(!a||!b||b<a){alert('Choose a valid From and Till date first.');return}
   var out=[],bad='';Array.prototype.forEach.call($('p_t').querySelectorAll('input.tp'),function(i){var v=parseAmt(i.value),old=num(i.dataset.old);if(isNaN(v)){bad=i.value;return}
     var sameEnd=((TG['period|'+a+'|'+i.dataset.c+'|'+i.dataset.b]||{}).end||'')===b;
     if(v!==old||(v>0&&!sameEnd))out.push({kind:'period',key:a,campus:i.dataset.c,batch:i.dataset.b,amount:v,end:b})});
@@ -894,8 +894,8 @@ function ldEnd(){clearInterval(LD.iv);clearTimeout(LD.timer);clearTimeout(LD.hid
 var EMB=[];
 if(EMB.length)load(EMB,'ALTA fee dump ('+EMB.length+' students). Upload a new CSV to refresh.');else load([],'Sign in to load data.');
 </script><script>
-var ROLE='viewer';
-function unlock(j,e){ROLE=j.role;SCOPE=j.scope;document.body.classList.remove('locked');document.getElementById('lg').style.display='none';
+var ROLE='viewer',PTG=false;
+function unlock(j,e){ROLE=j.role;PTG=!!j.ptg;SCOPE=j.scope;document.body.classList.remove('locked');document.getElementById('lg').style.display='none';
 document.getElementById('who').textContent=e+' ('+(ROLE==='admin'?'Admin':'Viewer')+' · '+j.scope+')';
 if(ROLE!=='admin')Array.prototype.forEach.call(document.querySelectorAll('.adm'),function(x){x.hidden=true;x.style.display='none'});
 var cd=cacheGet('data'),cf=cacheGet('ftd'),cdr=cacheGet('drcc');if(cdr&&cdr.o){(cdr.o.rows||[]).forEach(function(x){DR[String(x.id)]=x.prapti});DRL=cdr.o.rows||[];DRON=!!cdr.o.on;drSync()}
