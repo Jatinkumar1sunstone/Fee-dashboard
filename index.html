@@ -186,7 +186,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="sub" id="r_note" style="margin-bottom:8px"></div>
 <div class="tw"><table id="r_t" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-top:12px"><h3>Target till due date <span class="sub" style="font-weight:400">(set once by Harshit / Nawal / Jatin, then it tracks collections against it)</span></h3>
-<div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Target from</span><input type="date" id="p_a" onchange="this.dataset.u=1;drawP()"><span class="sub">till</span><input type="date" id="p_b" onchange="this.dataset.u=1;drawP()"><label class="sub" style="cursor:pointer"><input type="checkbox" id="p_h" onchange="drawP()" style="vertical-align:middle"> Hide rows with no target</label><button class="btn" id="p_sv" onclick="saveTgP()" hidden style="background:#16a34a">Save targets</button><button class="btn" onclick="expP()">Download CSV</button></div>
+<div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Target from</span><input type="date" id="p_a" onchange="this.dataset.u=1;drawP()"><span class="sub">till</span><input type="date" id="p_b" onchange="this.dataset.u=1;drawP()"><label class="sub" style="cursor:pointer"><input type="checkbox" id="p_h" onchange="drawP()" style="vertical-align:middle"> Hide rows with no target</label><button class="btn" id="p_sv" onclick="saveTgP()" hidden style="background:#16a34a">Save targets</button><button class="btn g" id="p_tg" onclick="PSPL=!PSPL;drawP()">Show Alta app / other modes</button><button class="btn" onclick="expP()">Download CSV</button></div>
 <div class="sub" id="p_note" style="margin-bottom:8px"></div>
 <div class="tw"><table id="p_t" style="min-width:760px"></table></div></div>
 </div>
@@ -759,7 +759,7 @@ function saveTg(){var X=tgCtx();if(!X.kind)return;var out=[],bad='',end=X.kind==
   if(!out.length){alert('No changes to save.');return}
   var b=$('r_sv');b.disabled=true;b.textContent='Saving...';
   post({action:'tgt_save',rows:out},function(j){b.disabled=false;b.textContent='Save targets';if(!j.ok){alert('Could not save: '+(j.err||'error'));return}tgtLoad(function(){})})}
-var PROWS=null;
+var PROWS=null,PSPL=false;
 function pCtx(){var t=today(),a=$('p_a').value,b=$('p_b').value;
   if(!a||!b){var best='',e='';Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]==='period'&&q[1]>best&&TG[k].end){best=q[1];e=TG[k].end}});
     if(best){if(!a)a=best;if(!b)b=e}else{if(!a)a=t;if(!b)b=monthEnd(t.slice(0,7))}
@@ -769,7 +769,7 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   $('p_sv').hidden=!adm;
   if(!a||!b||b<a){$('p_note').textContent='Choose a valid From date and Till date.';$('p_t').innerHTML='';return}
   var upto=t<b?t:b,left=b>=t?Math.round((new Date(b+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)+1:0;
-  $('p_note').textContent='Target from '+a+' till '+b+(t<a?' (not started yet)':'')+'.  Collected = money received by payment date from '+a+' to '+(t<b?'today':b)+' (verified + unverified). Remaining = Target - Collected. Needed per day = Remaining / days left (incl. today; '+left+' left). Fee / Pending columns are the current till-date numbers, so pending falls as money is paid. Campus and Batch filters above apply.'+(TGERR==='unknown action'?' (Targets need the updated Apps Script.)':TGERR?' (Could not load targets: '+TGERR+')':'');
+  $('p_note').textContent='Target from '+a+' till '+b+(t<a?' (not started yet)':'')+'.  Collected = money received by payment date from '+a+' to '+(t<b?'today':b)+' (verified + unverified). Remaining = Target - Collected. Pending columns are the current till-date numbers, so pending falls as money is paid. Use the button to see the Alta app / other modes split. Campus and Batch filters above apply.'+(TGERR==='unknown action'?' (Targets need the updated Apps Script.)':TGERR?' (Could not load targets: '+TGERR+')':'');
   var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],T:0,P:0,E:0,CF:0,CP:0,CE:0}};
   R.forEach(function(r){if(inCB(r.Campus_Name,r.Batch)){var m=slot(r.Campus_Name,r.Batch);m.T+=num(r['Total Fee Till Date']);m.P+=num(r['Total Fee Paid Till Date']);m.E+=num(r['Total Fee Pending Till Date']);m.CF+=num(r._cf);m.CP+=num(r._cp);m.CE+=num(r._ce)}});
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d>=a&&r.d<=upto)slot(r.c,r.b).F.push(r)});
@@ -781,12 +781,15 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   var all={T:0,P:0,E:0,CF:0,CP:0,CE:0,G:0,Gc:0,C:0,V:0,U:0,A:0,X:0},raw=[],csv=[];
   var rows=K.map(function(m){var o=agg(m.F),g=gt(m),col=o.t,rem=g?Math.max(0,g-col):0,sm=/^\d{4}$/.test(m.b)?'Sem '+cs(m.b):'-',pd=g&&rem&&left?rem/left:0;
     all.T+=m.T;all.P+=m.P;all.E+=m.E;all.CF+=m.CF;all.CP+=m.CP;all.CE+=m.CE;all.C+=col;all.V+=o.v;all.U+=o.u;all.A+=o.a;all.X+=o.x;if(g){all.G+=g;all.Gc+=col}
-    raw.push([0,0,m.T,m.P,m.E,m.CF,m.CP,m.CE,g,col,g?col/g*100:0,rem,pd,o.v,o.u,o.a,o.x]);
+    raw.push([m.E,m.CE,g,col,g?col/g*100:0,rem,o.v,o.u,o.a,o.x]);
     csv.push([m.c,m.b,sm,Math.round(m.T),Math.round(m.P),Math.round(m.E),Math.round(m.CF),Math.round(m.CP),Math.round(m.CE),g,Math.round(col),g?Math.round(col/g*100):'',g?Math.round(rem):'',pd?Math.round(pd):'',Math.round(o.v),Math.round(o.u),Math.round(o.a),Math.round(o.x)]);
-    return [esc(m.c)+' &middot; '+esc(m.b),sm,fcell(m.T),fcell(m.P),fcell(m.E),fcell(m.CF),fcell(m.CP),fcell(m.CE),tin(m,g),fcell(col),pcell(col,g),g?(rem?fmt(rem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',pd?fmt(pd):'<span class="mu">-</span>',fcell(o.v),fcell(o.u),fcell(o.a),fcell(o.x)]});
+    var rr=[esc(m.c)+' &middot; '+esc(m.b)+' <span class="mu">('+sm+')</span>',fcell(m.E),fcell(m.CE),tin(m,g),fcell(col),pcell(col,g),g?(rem?fmt(rem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(o.v),fcell(o.u)];
+    if(PSPL)rr.push(fcell(o.a),fcell(o.x));return rr});
   var trem=all.G?Math.max(0,all.G-all.Gc):0;
-  var hd=['Campus &middot; Batch','Current sem','Fee till date','Paid till date','Pending till date','Current sem fee','Current sem paid','Current sem pending','Target till '+b,'Collected since '+a,'Target achieved','Target remaining','Needed per day','Verified','Unverified','Received on Alta app','Received on other modes'];
-  var tot=['Total','',fcell(all.T),fcell(all.P),fcell(all.E),fcell(all.CF),fcell(all.CP),fcell(all.CE),fcell(all.G),fcell(all.C),pcell(all.Gc,all.G),all.G?(trem?fmt(trem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',all.G&&trem&&left?fmt(trem/left):'<span class="mu">-</span>',fcell(all.V),fcell(all.U),fcell(all.A),fcell(all.X)];
+  var hd=['Campus &middot; Batch','Pending till date','Current sem pending','Target till '+b,'Achieved (collected since '+a+')','Achieved %','Remaining','Verified','Unverified'];
+  var tot=['Total',fcell(all.E),fcell(all.CE),fcell(all.G),fcell(all.C),pcell(all.Gc,all.G),all.G?(trem?fmt(trem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(all.V),fcell(all.U)];
+  if(PSPL){hd.push('Received on Alta app','Received on other modes');tot.push(fcell(all.A),fcell(all.X))}
+  $('p_tg').textContent=PSPL?'Hide Alta app / other modes':'Show Alta app / other modes';
   tbl('p_t',hd,rows,K.length?tot:null);
   Array.prototype.forEach.call($('p_t').querySelectorAll('tbody tr:not(.tot)'),function(tr,i){Array.prototype.forEach.call(tr.querySelectorAll('td'),function(td,j){if(j&&raw[i])td.setAttribute('data-v',Math.round(raw[i][j-1]))})});
   if(!K.length)$('p_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>';
