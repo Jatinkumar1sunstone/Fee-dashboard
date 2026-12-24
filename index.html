@@ -139,7 +139,9 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c"><h3>Batch x Semester pending</h3><div class="tw"><table id="bs" style="min-width:560px"></table></div></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Semester view <span class="mu" style="font-weight:500;font-size:12px">· follows the filters at the top (campus, batch, semester ...). Amounts are the full fee of the semester, and "till this sem" adds Sem 1 up to that sem</span></h3>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="sub">Pick semesters with the <b>All Semesters</b> filter at the top (tick one or many)</span><button class="btn g" onclick="expSV()">Download CSV</button><span class="sub" id="sv_n"></span></div>
-<div class="tw"><table id="sv_t" style="min-width:760px"></table></div></div>
+<div class="tw"><table id="sv_t" style="min-width:760px"></table></div>
+<div style="font-weight:700;margin:18px 0 4px">Next semester &amp; later: how much is still to come, Campus &times; Batch</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="sub">Next sem = the semester after the current one. Amounts are the full semester fee (not yet due).</span><button class="btn g" onclick="expNS()">Download CSV</button></div>
+<div class="tw"><table id="ns_t" style="min-width:760px"></table></div></div>
 <div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0" id="tp_h">Top pending students</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="q" placeholder="Search by name or ID"><button class="btn" onclick="expT()">Download CSV</button></div></div>
 <div id="vt" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
 <div id="sf" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
@@ -269,7 +271,7 @@ var pjAdj=0,pjN=0,pjHas=a.some(function(r){return(r._I||[]).some(function(x){ret
 $('pjn').textContent=!PROJ?'':(!a.some(function(r){return r._I})?'':(pjN?'· '+pjN.toLocaleString('en-IN')+' students, fee reduced by '+fmt(pjAdj)+' in these tables':'· no change (no pre_amount / scholarship_amount in the data? update the Apps Script)'));
 var one=function(k){return fmt(sum(a,k))};
 var td=sum(a,'Total Fee Till Date'),pt=sum(a,'Total Fee Paid Till Date'),ov=sum(a,'Total Fee Pending Till Date');
-var cm=Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+cs(b)}).join(', ')+' · SAGE / SAGESELECT: one sem ahead';
+var cm=Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+cs(b)}).join(', ')+'';
 var semT=function(f,v,u,e){return [['TOTAL',one(f)],['RECEIVED (verified + unverified)',fmt(sum(a,v)+sum(a,u))],['Verified',one(v)],['Unverified',one(u)],['Pending (as on dashboard)',one(e)],['NOT RECEIVED (fee \u2212 verified \u2212 unverified)',fmt(a.reduce(function(t,r){return t+Math.max(0,num(r[f])-num(r[v])-num(r[u]))},0))]]};
 $('k').innerHTML=[['Total (full course)',[['Students',a.length.toLocaleString('en-IN')],['Total fee',one('Total Fee')],['Total collected',one('Total Fee Paid')],['Total pending',one('Total Fee Pending')]]],['Till date',[['Total fee till date',fmt(td)],['Collected till date',fmt(pt)],['Pending till date',fmt(ov)],['Collection % (till date)',(td?pt/td*100:0).toFixed(1)+'%'],['Verified collected (till date)',fmt(sum(a,'_tv'))],['Unverified collected (till date)',fmt(sum(a,'_tu'))],['NOT RECEIVED till date (Pending \u2212 Unverified)',fmt(sum(a,'_nr'))]],tdNote(a,ov)],['Current semester ('+cm+')',semT('_cf','_cv','_cu','_ce').map(function(x){return['Current sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED').replace(/^total$/,'total'),x[1]]})],['Next semester (the one after the current: '+Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+Math.min(8,cs(b)+1)}).join(', ')+')',semT('_nf','_nv','_nu','_ne').map(function(x){return['Next sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED'),x[1]]})],['Previous semesters',[['Previous sem pending',one('Previous pending')]]]].map(function(g){return '<div class="gh">'+g[0]+'</div><div class="kk">'+g[1].map(function(x){return kc(x[0],x[1])}).join('')+'</div>'+(g[2]||'')}).join('');
 var sl=a.filter(function(r){return r.Batch===SPB}),sg='';
@@ -334,7 +336,7 @@ document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.
 /* per-student numbers for the CURRENT semester; re-run when the 'Next semester counts as current' box is toggled */
 function curCalc(r){var c=cs(r.Batch,r.Campus_Name);if(r._y||r['Sem1 Fee Pending']!==undefined){var pv=0;for(var k=1;k<c;k++)pv+=num(r['Sem'+k+' Fee Pending']);r['Previous pending']=pv}r._cp=num(r['Sem'+c+' Fee Paid']);r._ce=num(r['Sem'+c+' Fee Pending']);var n1=c<8?c+1:0;r._nf=n1?num(r['Sem'+n1+' Fee']):0;r._np=n1?num(r['Sem'+n1+' Fee Paid']):0;r._ne=n1?num(r['Sem'+n1+' Fee Pending']):0;r._cf=num(r['Sem'+c+' Fee'])>0?num(r['Sem'+c+' Fee']):r._cp+r._ce;r._nr=Math.max(0,num(r['Total Fee Till Date'])-(r._tv||0)-(r._tu||0));r._cv=num(r['Sem'+c+' Ver']);r._cu=num(r['Sem'+c+' Unv']);r._cnr=Math.max(0,r._cf-r._cv-r._cu);r._nv=n1?num(r['Sem'+n1+' Ver']):0;r._nu=n1?num(r['Sem'+n1+' Unv']):0;r._nnr=Math.max(0,r._nf-r._nv-r._nu)}
 var CSH=0; /* 1 = the NEXT semester counts as the current one (fee for it is already being collected) */
-var CSHC={SAGE:1,SAGESELECT:1};/* these campuses already collect the NEXT semester's fee: their current sem = normal + 1 (SAGESELECT 2024 = Sem 6, SAGE 2025 = Sem 4, SAGE 2026 = Sem 2); the rest stays in Pending till date */
+var CSHC={};/* no campus-specific semester shift any more: 2023=Sem 7, 2024=Sem 5, 2025=Sem 3, 2026=Sem 1 for every campus (SAGE / SAGESELECT too) */
 function dueX(x,td,c,b){/* is this installment counted as due 'till date'? normal: deadline passed. SAGE / SAGESELECT: also every installment of a semester up to their (shifted) current sem */
   if(x.dl&&x.dl<=td)return true;return !!(CSHC[String(c||'').trim().toUpperCase()]&&x.sem>=1&&x.sem<=cs(b,c))}
 function cs(b,c){var d=new Date(),s=(d.getFullYear()-num(b))*2+(d.getMonth()>=7?1:0)+CSH+(CSHC[String(c||'').trim().toUpperCase()]||0);return Math.min(8,Math.max(1,s))}
@@ -469,7 +471,22 @@ function semView(){if(!$('sv_t'))return;var SEL=MS.os.map(Number),S=[];for(var i
   var kk=function(l,v,col,sub){return '<div class="c" style="border-left:4px solid '+col+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'};
   $('svc').innerHTML=SEL.length?'<div class="gh">Selected semesters &middot; '+sl.join(' + ')+' &middot; '+LA.length.toLocaleString('en-IN')+' students in the filters</div><div class="kk">'+kk('Fee of these semesters',fmt(tf),'#0b1f4b','full semester fee')+kk('Paid',fmt(tp),'#16a34a','received against these semesters')+kk('Pending',fmt(te),'#dc2626',(tf?Math.round(te/tf*100)+'% of the fee':'-'))+kk('Students',tk.toLocaleString('en-IN'),'#64748b','having fee in these semesters')+'</div>':'';
   var hd=['Semester','Sem fee','Sem paid','Sem pending','Fee till this sem','Paid till this sem','Pending till this sem','Students with fee'];
-  tbl('sv_t',hd,rows,null);SVR={head:hd,rows:csv};$('sv_n').textContent=LA.length.toLocaleString('en-IN')+' students in the current filters'}
+  tbl('sv_t',hd,rows,null);SVR={head:hd,rows:csv};$('sv_n').textContent=LA.length.toLocaleString('en-IN')+' students in the current filters';nextSem()}
+var NSR=null;
+function nextSem(){if(!$('ns_t'))return;var M={};
+  LA.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b,m=M[k]=M[k]||{c:c,b:b,cur:/^\d{4}$/.test(b)?cs(b,c):0,n:0,f:0,p:0,e:0,l:0,t:0,cf:0};
+    var cu=m.cur;m.n++;if(!cu)return;
+    if(cu+1<=8){m.f+=num(r['Sem'+(cu+1)+' Fee']);m.p+=num(r['Sem'+(cu+1)+' Fee Paid']);m.e+=num(r['Sem'+(cu+1)+' Fee Pending'])}
+    for(var i=cu+2;i<=8;i++)m.l+=num(r['Sem'+i+' Fee Pending']);
+    for(var i2=cu+1;i2<=8;i2++)m.t+=num(r['Sem'+i2+' Fee Pending'])});
+  var K=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return m.cur}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),
+    c=function(v){return v?fmt(v):'<span class="mu">-</span>'},T={n:0,f:0,p:0,e:0,l:0,t:0};
+  var rows=K.map(function(m){T.n+=m.n;T.f+=m.f;T.p+=m.p;T.e+=m.e;T.l+=m.l;T.t+=m.t;return[esc(m.c)+' &middot; '+esc(m.b),'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'-',c(m.f),c(m.p),c(m.e),c(m.l),c(m.t),m.n.toLocaleString('en-IN')]}),
+    hd=['Campus &middot; Batch','Current sem','Next sem','Next sem fee','Next sem paid','Next sem pending','Later sems pending (after next)','Total still to come (next + later)','Students'];
+  NSR={head:['Campus','Batch','Current sem','Next sem','Next sem fee','Next sem paid','Next sem pending','Later sems pending','Total still to come','Students'],rows:K.map(function(m){return[m.c,m.b,'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'',Math.round(m.f),Math.round(m.p),Math.round(m.e),Math.round(m.l),Math.round(m.t),m.n]})};
+  tbl('ns_t',hd,rows,K.length?['Total','','','',c(T.f),c(T.p),c(T.e),c(T.l),c(T.t),T.n.toLocaleString('en-IN')].map(function(x,i){return i===3?c(T.f):x}):null);
+  if(!K.length)$('ns_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>'}
+function expNS(){if(!NSR||!NSR.rows.length){alert('No data');return}dl('next-semester-campus-batch.csv',NSR.head,NSR.rows)}
 function expSV(){if(!SVR||!SVR.rows.length){alert('No data');return}dl('semester-view.csv',SVR.head,SVR.rows)}
 function syncNow(){if(SYNCING||!API||document.body.classList.contains('locked'))return;SYNCING=true;var b=$('syncb'),t0=Date.now(),tm;
   b.disabled=true;b.textContent='Syncing...';
