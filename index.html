@@ -744,12 +744,13 @@ var FTD=[],FTDALL=[],RJ={},FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Payment requests (raised / verified / unverified / rejected) ================= */
 var REQ=[],REQERR='',RROWS=null,RLIST=[];
 function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});RJ={};REQ.forEach(function(r){if(r.st==='R'&&r.pid!=null&&r.pid!=='')RJ[String(r.pid)]=1});FTD=ftdNet(FTDALL);REQERR=''}else REQERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
+function rpd(r){return r.pd||r.d}/* a request belongs to the day the MONEY was paid (payment date); the raised date is only the fallback when no payment date is given */
 function ftdNet(L){return L.filter(function(r){return !RJ[String(r.pid)]})}/* a payment whose request was REJECTED is not money received: drop it from collections */
 function rSum(L){var o={R:{n:0,a:0},V:{n:0,a:0},U:{n:0,a:0},X:{n:0,a:0}};L.forEach(function(r){if(r.st!=='R'){o.R.n++;o.R.a+=r.t}var k=r.st==='V'?'V':r.st==='U'?'U':r.st==='R'?'X':'';if(k){o[k].n++;o[k].a+=r.t}});return o}
 function inCB(c,b){var cc=MS.cc,bb=MS.cb;return(!cc.length||cc.indexOf(c)>-1)&&(!bb.length||bb.indexOf(String(b==null?'':b).trim())>-1)}
-function cardsGrp(title,a,b){var c=agg(FTD.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b})),q=rSum(REQ.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b}));
+function cardsGrp(title,a,b){var c=agg(FTD.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b})),q=rSum(REQ.filter(function(r){return inCB(r.c,r.b)&&rpd(r)>=a&&rpd(r)<=b}));
   var k=function(l,amt,n,col,sub){return '<div class="c" style="border-left:4px solid '+col+'"><div class="l">'+l+'</div><div class="v">'+fmt(amt)+' <small>'+n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'};
-  return '<div class="gh">'+title+'</div><div class="kk">'+k('Collected',c.t,c.n,'#0891b2','money received (by payment date)')+k('Received on Alta app',c.a,c.na,'#0d9488','Cashfree / Cashfree link / Easebuzz')+k('Received on other modes',c.x,c.nx,'#64748b','UPI, bank, Paytm, cash, campus, etc.')+k('Raised',q.R.a,q.R.n,'#0b1f4b','requests submitted (rejected ones not counted)')+k('Verified',q.V.a,q.V.n,'#16a34a','of the raised')+k('Unverified (pending)',q.U.a,q.U.n,'#f97316','of the raised')+k('Rejected',q.X.a,q.X.n,'#dc2626','not counted in collected or raised')+'</div>'}
+  return '<div class="gh">'+title+'</div><div class="kk">'+k('Collected',c.t,c.n,'#0891b2','money received (by payment date)')+k('Received on Alta app',c.a,c.na,'#0d9488','Cashfree / Cashfree link / Easebuzz')+k('Received on other modes',c.x,c.nx,'#64748b','UPI, bank, Paytm, cash, campus, etc.')+k('Raised',q.R.a,q.R.n,'#0b1f4b','payments of this period raised by students (rejected not counted)')+k('Verified',q.V.a,q.V.n,'#16a34a','of the raised')+k('Unverified (pending)',q.U.a,q.U.n,'#f97316','of the raised')+k('Rejected',q.X.a,q.X.n,'#dc2626','not counted in collected or raised')+'</div>'}
 var TG={},TGERR='';
 function tgtLoad(cb){post({action:'tgt'},function(j){TG={};TGL={};if(j.ok){var rr=(j.rows||[]).slice().sort(function(x,y){return String(x.ts||'')<String(y.ts||'')?-1:String(x.ts||'')>String(y.ts||'')?1:0});
     rr.forEach(function(x){if(x.kind==='period'){var due=x.end||x.key,k='period|'+due+'|'+x.campus+'|'+x.batch,fr=x.key<due?x.key:String(x.ts||'').slice(0,10),o=TG[k];
@@ -769,7 +770,7 @@ function drawR(){var X=tgCtx(),t=X.t,p=X.p,a=X.a,b=X.b,lab=X.lab,kind=X.kind,key
   var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],Q:[],T:0,P:0,E:0,N:0,CF:0,CP:0,CE:0}};
   R.forEach(function(r){if(inCB(r.Campus_Name,r.Batch)){var m=slot(r.Campus_Name,r.Batch);m.T+=num(r['Total Fee Till Date']);m.P+=num(r['Total Fee Paid Till Date']);m.E+=num(r['Total Fee Pending Till Date']);m.CF+=num(r._cf);m.CP+=num(r._cp);m.CE+=num(r._ce);m.N++}});
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d>=a&&r.d<=b)slot(r.c,r.b).F.push(r)});
-  var QL=REQ.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b});QL.forEach(function(r){slot(r.c,r.b).Q.push(r)});
+  var QL=REQ.filter(function(r){return inCB(r.c,r.b)&&rpd(r)>=a&&rpd(r)<=b});QL.forEach(function(r){slot(r.c,r.b).Q.push(r)});
   if(hasT)Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]===kind&&q[1]===key&&inCB(q[2],q[3]))slot(q[2],q[3])});
   var gt=function(m){var x=hasT?TG[kind+'|'+key+'|'+m.c+'|'+m.b]:null;return x?x.amt:0};
   var K=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!hide||m.F.length||m.Q.length||gt(m)>0}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0});
