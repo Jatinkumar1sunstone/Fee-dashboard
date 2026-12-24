@@ -130,6 +130,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c"><h3>Batch-wise (fees due till date)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="bt"></div></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Campus x Batch - TILL DATE pendency (fees due till date) <span class="mu" style="font-weight:500;font-size:12px">· click a row to list its students</span></h3><div class="tw"><table id="cb" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Campus x Batch - CURRENT SEMESTER pendency <span class="mu" style="font-weight:500;font-size:12px">· click a row to list its students</span></h3><div class="tw"><table id="cb2" style="min-width:1100px"></table></div></div>
+<div class="c" style="margin-bottom:12px"><h3>Harshit view <span class="mu" style="font-weight:500;font-size:12px">· Campus &times; Batch: Total fee, Paid (verified + unverified), Pending (= NOT RECEIVED = fee &minus; verified &minus; unverified)</span></h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 8px"><button class="btn g" onclick="expHV()">Download CSV</button><span class="sub">Follows the Overview filters at the top</span></div><div style="font-weight:700;margin:6px 0 4px">Current semester</div><div class="tw"><table id="hv_c" style="min-width:760px"></table></div><div style="font-weight:700;margin:14px 0 4px">Next semester</div><div class="tw"><table id="hv_n" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Verified / Unverified (as per selected filters)</h3><div class="tw"><table id="vf" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Campus-wise (all metrics) <span class="mu" style="font-weight:500;font-size:12px">· click a row to list its students</span></h3><div class="tw"><table id="cp" style="min-width:1150px"></table></div></div>
 <div class="c" style="margin-bottom:12px"><h3>Batch-wise (all metrics) <span class="mu" style="font-weight:500;font-size:12px">· click a row to list its students</span></h3><div class="tw"><table id="bt2" style="min-width:1150px"></table></div></div>
@@ -296,7 +297,7 @@ var lg=group(a.map(function(r){return Object.assign({},r,{LT:cat(r['Loan Partner
 MT('ln','Loan type',lg,['Self Pay','Bank Loan','DRCC','Sunstone Loan'].filter(function(n){return lg[n]}));
 var YR=UV==='year',NP=YR?4:8,sh=['Batch'];for(var i=1;i<=NP;i++)sh.push((YR?'Year ':'Sem ')+i+' pending');sh.push('Total pending');
 var brow=function(n,g){var r=[n],KK=(PJ?' PPend':' Fee Pending');for(var i=1;i<=NP;i++)r.push(fmt(YR?sum(g,'Sem'+(2*i-1)+KK)+sum(g,'Sem'+(2*i)+KK):sum(g,'Sem'+i+KK)));r.push(fmt(sum(g,PJ?'Total Fee PPend':'Total Fee Pending')));return r};
-tbl('bs',sh,Object.keys(bg).sort().map(function(n){return brow(n,bg[n])}),brow('Total',a));hdrTable(a);cbTable(a);cbTable2(a);vfTable(a);
+tbl('bs',sh,Object.keys(bg).sort().map(function(n){return brow(n,bg[n])}),brow('Total',a));hdrTable(a);cbTable(a);cbTable2(a);try{hvView(a)}catch(e){}vfTable(a);
 var t=$('q').value.toLowerCase(),srch=function(r){return dfOk(r)&&(!t||(String(r.Name)+String(r.ID)).toLowerCase().indexOf(t)>-1)};
 /* A status / funnel tile was clicked: list exactly those students */
 RFN=0;sfDraw(a.filter(srch));
@@ -392,6 +393,17 @@ function cbTable(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Bat
   var rows=L.map(function(m){T.n+=m.n;T.d+=m.d;T.p+=m.p;T.q+=m.q;T.x+=m.x;T.v+=m.v;T.u+=m.u;return[m.c,m.b,m.n,N(m.d),N(m.p),N(m.v),N(m.u),N(m.q),N(m.x),pc(m.q,m.d)]});
   tbl('cb',['Campus','Batch','Total active students','Total amount till date','Amount paid till date','Verified till date','Unverified till date','Amount pending till date','NOT RECEIVED till date (pending \u2212 unverified)','Pending %'],rows,['Total','',T.n,N(T.d),N(T.p),N(T.v),N(T.u),N(T.q),N(T.x),pc(T.q,T.d)])}
 /* Campus x Batch for the CURRENT semester (2023 = Sem 7, 2024 = Sem 5, 2025 = Sem 3, 2026 = Sem 1 ...) */
+var HVR=null;
+function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN')},cur={},nxt={},ex=[];
+  a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b;if(!/^\d{4}$/.test(b))return;var s=cs(b,c);
+    var m=cur[k]=cur[k]||{c:c,b:b,s:s,n:0,f:0,p:0,x:0};m.n++;m.f+=num(r._cf);m.p+=num(r._cv)+num(r._cu);m.x+=num(r._cnr);
+    var q=nxt[k]=nxt[k]||{c:c,b:b,s:Math.min(8,s+1),n:0,f:0,p:0,x:0,none:s>=8};q.n++;q.f+=num(r._nf);q.p+=num(r._nv)+num(r._nu);q.x+=num(r._nnr)});
+  var one=function(id,M,label){var L=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!m.none}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),T={n:0,f:0,p:0,x:0};
+    var rows=L.map(function(m){T.n+=m.n;T.f+=m.f;T.p+=m.p;T.x+=m.x;ex.push([label,m.c,m.b,'Sem '+m.s,Math.round(m.f),Math.round(m.p),Math.round(m.x),m.n]);return[esc(m.c),esc(m.b),'Sem '+m.s,N(m.f),N(m.p),N(m.x),m.n.toLocaleString('en-IN')]});
+    tbl(id,['Campus','Batch','Semester','Total fee','Paid','Pending','Students'],rows,L.length?['Total','','',N(T.f),N(T.p),N(T.x),T.n.toLocaleString('en-IN')]:null);
+    if(!L.length)$(id).innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>'};
+  one('hv_c',cur,'Current semester');one('hv_n',nxt,'Next semester');HVR=ex}
+function expHV(){if(!HVR||!HVR.length){alert('No data');return}dl('harshit-view.csv',['Type','Campus','Batch','Semester','Total fee','Paid (verified + unverified)','Pending (not received)','Students'],HVR)}
 function cbTable2(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,f:0,v:0,u:0,e:0,x:0,pv:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.e+=num(r._ce);m.x+=num(r._cnr);m.pv+=num(r['Previous pending'])});
   var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c.localeCompare(y.c)||String(x.b).localeCompare(String(y.b))}),T={n:0,f:0,v:0,u:0,e:0,x:0,pv:0},N=function(v){return Math.round(v).toLocaleString('en-IN')};
   var pc=function(q,d){var v=d?q/d*100:0,c=v<5?'#15803d':v<20?'#b45309':'#b91c1c';return '<span style="color:'+c+';font-weight:700">'+v.toFixed(2)+'%</span>'};
