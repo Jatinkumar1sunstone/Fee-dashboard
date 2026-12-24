@@ -274,7 +274,7 @@ var one=function(k){return fmt(sum(a,k))};
 var td=sum(a,'Total Fee Till Date'),pt=sum(a,'Total Fee Paid Till Date'),ov=sum(a,'Total Fee Pending Till Date');
 var cm=Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+cs(b)}).join(', ')+'';
 var semT=function(f,v,u,e){return [['TOTAL',one(f)],['RECEIVED (verified + unverified)',fmt(sum(a,v)+sum(a,u))],['Verified',one(v)],['Unverified',one(u)],['Pending (as on dashboard)',one(e)],['NOT RECEIVED (fee \u2212 verified \u2212 unverified)',fmt(a.reduce(function(t,r){return t+Math.max(0,num(r[f])-num(r[v])-num(r[u]))},0))]]};
-$('k').innerHTML=[['Total (full course)',[['Students',a.length.toLocaleString('en-IN')],['Total fee',one('Total Fee')],['Total collected',one('Total Fee Paid')],['Total pending',one('Total Fee Pending')]]],['Till date',[['Total fee till date',fmt(td)],['Collected till date',fmt(pt)],['Pending till date',fmt(ov)],['Collection % (till date)',(td?pt/td*100:0).toFixed(1)+'%'],['Verified collected (till date)',fmt(sum(a,'_tv'))],['Unverified collected (till date)',fmt(sum(a,'_tu'))],['NOT RECEIVED till date (Pending \u2212 Unverified)',fmt(sum(a,'_nr'))]],tdNote(a,ov)],['Current semester ('+cm+')',semT('_cf','_cv','_cu','_ce').map(function(x){return['Current sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED').replace(/^total$/,'total'),x[1]]})],['Next semester (the one after the current: '+Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+Math.min(8,cs(b)+1)}).join(', ')+')',semT('_nf','_nv','_nu','_ne').filter(function(x){return x[0].indexOf('Pending (as on dashboard)')<0}).map(function(x){return['Next sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED'),x[1]]})],['Previous semesters',[['Previous sem pending',one('Previous pending')]]]].map(function(g){return '<div class="gh">'+g[0]+'</div><div class="kk">'+g[1].map(function(x){return kc(x[0],x[1])}).join('')+'</div>'+(g[2]||'')}).join('');
+$('k').innerHTML=[['Total (full course)',[['Students',a.length.toLocaleString('en-IN')],['Total fee',one('Total Fee')],['Total collected',one('Total Fee Paid')],['Total pending',one('Total Fee Pending')]]],['Till date',[['Total fee till date',fmt(td)],['Collected till date',fmt(pt)],['Pending till date',fmt(ov)],['Collection % (till date)',(td?pt/td*100:0).toFixed(1)+'%'],['Verified collected (till date)',fmt(sum(a,'_tv'))],['Unverified collected (till date)',fmt(sum(a,'_tu'))],['NOT RECEIVED till date (Pending \u2212 Unverified)',fmt(sum(a,'_nr'))]],tdNote(a,ov)],['Current semester ('+cm+')',semT('_cf','_cv','_cu','_ce').filter(function(x){return x[0].indexOf('Pending (as on dashboard)')<0}).map(function(x){return['Current sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED').replace(/^total$/,'total'),x[1],sdKey(x[0])]}),'<div id="sd_cur"></div>','cur'],['Next semester (the one after the current: '+Object.keys(group(a,'Batch')).sort().map(function(b){return b+' = Sem '+Math.min(8,cs(b)+1)}).join(', ')+')',semT('_nf','_nv','_nu','_ne').filter(function(x){return x[0].indexOf('Pending (as on dashboard)')<0}).map(function(x){return['Next sem '+x[0].toLowerCase().replace(/^not received/,'NOT RECEIVED'),x[1],sdKey(x[0])]}),'<div id="sd_nxt"></div>','nxt'],['Previous semesters',[['Previous sem pending',one('Previous pending')]]]].map(function(g){return '<div class="gh">'+g[0]+'</div><div class="kk">'+g[1].map(function(x){return x[2]?sdCard(x[0],x[1],g[3],x[2]):kc(x[0],x[1])}).join('')+'</div>'+(g[2]||'')}).join('');sdDraw(a);
 var sl=a.filter(function(r){return r.Batch===SPB}),sg='';
 if(sl.length){var X=0,F1=0,F2=0;sl.forEach(function(r){F1+=num(r['Sem1 Fee']);F2+=num(r['Sem2 Fee'])});X=F1+F2;
   sg='<div style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a"><b>How Semester 1 / Semester 2 fee is calculated for the '+SPB+' batch</b><br>'
@@ -393,6 +393,23 @@ function cbTable(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Bat
   var rows=L.map(function(m){T.n+=m.n;T.d+=m.d;T.p+=m.p;T.q+=m.q;T.x+=m.x;T.v+=m.v;T.u+=m.u;return[m.c,m.b,m.n,N(m.d),N(m.p),N(m.v),N(m.u),N(m.q),N(m.x),pc(m.q,m.d)]});
   tbl('cb',['Campus','Batch','Total active students','Total amount till date','Amount paid till date','Verified till date','Unverified till date','Amount pending till date','NOT RECEIVED till date (pending \u2212 unverified)','Pending %'],rows,['Total','',T.n,N(T.d),N(T.p),N(T.v),N(T.u),N(T.q),N(T.x),pc(T.q,T.d)])}
 /* Campus x Batch for the CURRENT semester (2023 = Sem 7, 2024 = Sem 5, 2025 = Sem 3, 2026 = Sem 1 ...) */
+var SDK=null;/* clicked Overview semester card: {k:'cur'|'nxt', m:'f'|'p'|'v'|'u'|'x'} */
+function sdKey(l){l=String(l);return /^NOT RECEIVED/i.test(l)?'x':/^RECEIVED/i.test(l)?'p':/^Verified/i.test(l)?'v':/^Unverified/i.test(l)?'u':'f'}
+function sdCard(l,v,k,m){var on=SDK&&SDK.k===k&&SDK.m===m;return '<div class="c" onclick="sdOpen(\''+k+'\',\''+m+'\')" title="Click to see Campus x Batch" style="cursor:pointer'+(on?';box-shadow:0 0 0 2px #0b2545':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>'}
+function sdOpen(k,m){SDK=SDK&&SDK.k===k&&SDK.m===m?null:{k:k,m:m};draw()}
+var SDR=null;
+function sdDraw(a){['cur','nxt'].forEach(function(k){var e=$('sd_'+k);if(e)e.innerHTML=''});if(!SDK)return;var e=$('sd_'+SDK.k);if(!e)return;
+  var F=SDK.k==='cur'?{f:'_cf',v:'_cv',u:'_cu',x:'_cnr'}:{f:'_nf',v:'_nv',u:'_nu',x:'_nnr'},N=function(v){return Math.round(v).toLocaleString('en-IN')},M={};
+  a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim();if(!/^\d{4}$/.test(b))return;var cu=cs(b,c),sm=SDK.k==='cur'?cu:cu+1;if(sm>8)return;var k=c+'|'+b,m=M[k]=M[k]||{c:c,b:b,s:sm,n:0,f:0,v:0,u:0,x:0};m.n++;m.f+=num(r[F.f]);m.v+=num(r[F.v]);m.u+=num(r[F.u]);m.x+=num(r[F.x])});
+  var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),T={n:0,f:0,v:0,u:0,x:0},
+    nm={f:'Total',p:'Received (verified + unverified)',v:'Verified',u:'Unverified',x:'NOT RECEIVED (pending)'}[SDK.m],hl=function(m,x){return SDK.m===m?'<b>'+x+'</b>':x};
+  var hd=['Campus','Batch','Semester','Total','Received','Verified','Unverified','Pending (not received)','Students'];
+  var rows=L.map(function(m){T.n+=m.n;T.f+=m.f;T.v+=m.v;T.u+=m.u;T.x+=m.x;return[esc(m.c),esc(m.b),'Sem '+m.s,hl('f',N(m.f)),hl('p',N(m.v+m.u)),hl('v',N(m.v)),hl('u',N(m.u)),hl('x',N(m.x)),m.n.toLocaleString('en-IN')]});
+  SDR={name:(SDK.k==='cur'?'current':'next')+'-semester-'+SDK.m+'-campus-batch.csv',head:hd,rows:L.map(function(m){return[m.c,m.b,'Sem '+m.s,Math.round(m.f),Math.round(m.v+m.u),Math.round(m.v),Math.round(m.u),Math.round(m.x),m.n]})};
+  e.innerHTML='<div class="c" style="margin:8px 0 14px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">'+(SDK.k==='cur'?'Current':'Next')+' semester &middot; '+nm+' &middot; Campus &times; Batch</h3><button class="btn g" onclick="sdCsv()">Download CSV</button><button class="btn g" onclick="SDK=null;draw()">Close</button></div><div class="tw" style="margin-top:8px"><table id="sd_t" style="min-width:760px"></table></div></div>';
+  tbl('sd_t',hd,rows,L.length?['Total','','',hl('f',N(T.f)),hl('p',N(T.v+T.u)),hl('v',N(T.v)),hl('u',N(T.u)),hl('x',N(T.x)),T.n.toLocaleString('en-IN')]:null);
+  if(!L.length)$('sd_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>'}
+function sdCsv(){if(!SDR||!SDR.rows.length){alert('No data');return}dl(SDR.name,SDR.head,SDR.rows)}
 var HVR=null;
 function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN')},cur={},nxt={},ex=[];
   a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b;if(!/^\d{4}$/.test(b))return;var s=cs(b,c);
@@ -910,6 +927,42 @@ function ptSel(i){if(!CPT)return;var P=CPT,N=function(v){return '\u20B9'+Math.ro
   gl=document.getElementById('c_gl'),tp=document.getElementById('c_tip');
   if(gl){gl.setAttribute('x1',P.x[i]);gl.setAttribute('x2',P.x[i]);gl.style.display=''}
   if(tp)tp.innerHTML='<b>'+d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'</b> &nbsp; '+P.series.map(function(s){return '<span style="color:'+s.c+'">\u25CF</span> '+esc(s.n)+': <b>'+N(s.vals[i])+'</b>'}).join(' &nbsp; ')}
+var CDK='';
+function cdDefs(t){var m0=t.slice(0,8)+'01',inM=function(d){return d>=m0&&d<=t};
+  return{td_c:{n:'Collected today (payment date today)',f:function(r){return r.d===t},a:function(r){return r.t},vd:0},
+    td_v:{n:'Collected today - verified',f:function(r){return r.d===t},a:function(r){return r.v},vd:1},
+    td_u:{n:'Collected today - unverified',f:function(r){return r.d===t},a:function(r){return r.u},vd:0},
+    vt:{n:'Verified today (payment of any date, verified today)',f:function(r){return r.vd===t&&r.v>0},a:function(r){return r.v},vd:1},
+    m_c:{n:'Collected this month (payment date in '+t.slice(0,7)+')',f:function(r){return inM(r.d)},a:function(r){return r.t},vd:0},
+    m_v:{n:'Collected this month - verified',f:function(r){return inM(r.d)},a:function(r){return r.v},vd:1},
+    m_u:{n:'Collected this month - unverified',f:function(r){return inM(r.d)},a:function(r){return r.u},vd:0},
+    vm:{n:'Verified this month (payment of any date, verified in '+t.slice(0,7)+')',f:function(r){return r.vd&&inM(r.vd)&&r.v>0},a:function(r){return r.v},vd:1}}}
+function cdRows(k,t){var D=cdDefs(t)[k];if(!D)return[];return FTD.filter(function(r){return inCB(r.c,r.b)&&D.f(r)}).map(function(r){return{r:r,a:D.a(r)}}).filter(function(x){return x.a>0})}
+function topCards(t){var sum=function(k){var L=cdRows(k,t),o={a:0,p:{}};L.forEach(function(x){o.a+=x.a;o.p[x.r.pid]=1});o.n=Object.keys(o.p).length;return o},
+  card=function(l,k,col,sub){var o=sum(k);return '<div class="c" onclick="cdOpen(\''+k+'\')" title="Click to see where this amount came from" style="cursor:pointer;border-left:4px solid '+col+(CDK===k?';box-shadow:0 0 0 2px '+col:'')+'"><div class="l">'+l+'</div><div class="v">'+fmt(o.a)+' <small>'+o.n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'},
+  g=function(title,cs_){return '<div class="gh">'+title+'</div><div class="kk">'+cs_+'</div>'};
+  return g('TODAY · '+t+' <span class="mu" style="text-transform:none">(money paid today)</span>',card('Collected','td_c','#0891b2','paid today')+card('Verified','td_v','#16a34a','paid today, verified')+card('Unverified','td_u','#f97316','paid today, not verified yet'))
+   +g('VERIFIED TODAY <span class="mu" style="text-transform:none">(verified today, paid on any date)</span>',card('Verified today','vt','#16a34a','payment date can be earlier'))
+   +g('THIS MONTH · '+t.slice(0,7)+' <span class="mu" style="text-transform:none">(money paid this month)</span>',card('Collected','m_c','#0891b2','payment date in this month')+card('Verified','m_v','#16a34a','paid this month, verified')+card('Unverified','m_u','#f97316','paid this month, not verified yet'))
+   +g('VERIFIED THIS MONTH <span class="mu" style="text-transform:none">(verified this month, paid on any date)</span>',card('Verified this month','vm','#16a34a','payment date can be earlier'))}
+var CDD=null;
+function cdOpen(k){CDK=CDK===k?'':k;drawC();if(CDK){var e=$('c_dd');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
+function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;return}
+  var t=today(),D=cdDefs(t)[CDK],L=cdRows(CDK,t),N=function(v){return Math.round(v).toLocaleString('en-IN')},M={},tot={a:0,app:0,oth:0,p:{}};
+  L.forEach(function(x){var r=x.r,c=r.c||'-',bt=String(r.b==null||r.b===''?'-':r.b).trim(),k=c+'|'+bt,m=M[k]=M[k]||{c:c,b:bt,a:0,app:0,oth:0,p:{}};m.a+=x.a;m.p[r.pid]=1;tot.a+=x.a;tot.p[r.pid]=1;if(isApp(r.m)){m.app+=x.a;tot.app+=x.a}else{m.oth+=x.a;tot.oth+=x.a}});
+  var ct={};Object.keys(M).forEach(function(k){ct[M[k].c]=(ct[M[k].c]||0)+M[k].a});
+  var K=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c===y.c?(x.b<y.b?-1:x.b>y.b?1:0):ct[y.c]-ct[x.c]||(x.c<y.c?-1:1)});
+  var bh=['Campus','Batch','Amount','Payments','On Alta app','On other modes'],br=K.map(function(m){return[esc(m.c),esc(m.b),N(m.a),Object.keys(m.p).length.toLocaleString('en-IN'),N(m.app),N(m.oth)]});
+  var S=L.slice().sort(function(x,y){return x.r.d<y.r.d?1:x.r.d>y.r.d?-1:y.a-x.a}),ph=['Payment date','Verified date','Payment ID','Student ID','Name','Campus','Batch','Amount','Payment mode'],
+    pr=function(x){var r=x.r;return[r.d,r.vd||'',r.pid,r.sid,r.n,r.c,r.b,Math.round(x.a),r.m||'']};
+  CDD={name:D.n,bh:['Campus','Batch','Amount','Payments','On Alta app','On other modes'],brows:K.map(function(m){return[m.c,m.b,Math.round(m.a),Object.keys(m.p).length,Math.round(m.app),Math.round(m.oth)]}),ph:ph,prows:S.map(pr)};
+  e.innerHTML='<div class="c" style="margin:8px 0 14px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">'+esc(D.n)+': '+fmt(tot.a)+' <span class="mu" style="font-weight:500">('+Object.keys(tot.p).length.toLocaleString('en-IN')+' payments)</span></h3><button class="btn g" onclick="cdCsv(1)">Download payments CSV</button><button class="btn g" onclick="cdCsv(0)">Download Campus x Batch CSV</button><button class="btn g" onclick="cdOpen(CDK)">Close</button></div>'+
+   '<div class="sub" style="margin:4px 0 8px">Follows the campus / batch filters below. Rejected payments are not included.</div><div style="font-weight:700;margin:6px 0 4px">Campus x Batch</div><div class="tw"><table id="cd_b" style="min-width:640px"></table></div>'+
+   '<div style="font-weight:700;margin:14px 0 4px">Payments'+(S.length>300?' <span class="mu" style="font-weight:500">(showing the latest 300 of '+S.length.toLocaleString('en-IN')+'; the CSV has all)</span>':'')+'</div><div class="tw"><table id="cd_p" style="min-width:900px"></table></div></div>';
+  tbl('cd_b',bh,br,K.length?['Total','',N(tot.a),Object.keys(tot.p).length.toLocaleString('en-IN'),N(tot.app),N(tot.oth)]:null);
+  tbl('cd_p',ph,S.slice(0,300).map(function(x){var r=pr(x);r[4]=esc(r[4]);r[5]=esc(r[5]);r[6]=esc(r[6]);r[7]=N(r[7]);r[8]=esc(r[8]);return r}),null);
+  if(!K.length)$('cd_b').innerHTML='<tbody><tr><td class="sub">No payments.</td></tr></tbody>'}
+function cdCsv(p){if(!CDD)return;var n=CDD.name.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase();if(p)dl(n+'-payments.csv',CDD.ph,CDD.prows);else dl(n+'-campus-batch.csv',CDD.bh,CDD.brows)}
 function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'01';$('c_b').value=t;$('c_m').value=t.slice(0,7)}
   var a0=$('c_a').value,b0=$('c_b').value,cv=$('c_v').checked,cu=$('c_u').checked,cc=MS.cc;
   $('c_note').textContent=FTDERR?(FTDERR==='unknown action'?'Collections need the updated Apps Script (Code.gs): paste it, then Deploy > Manage deployments > Edit > New version.':'Could not load collections ('+FTDERR+').'):(FTD.length?'':'No collection data loaded yet.');
@@ -925,8 +978,8 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var td=agg(P0.filter(function(r){return r.d===t})),mt=agg(P0.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
       rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
   var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
-  $('c_k').innerHTML=cardsGrp('TODAY · '+t,t,t)+cardsGrp('THIS MONTH (MTD) · '+t.slice(0,7),t.slice(0,8)+'01',t)+vg('Verified TODAY (by verification date) · '+t+(vt.v===0?' <span class="mu" style="text-transform:none">(nothing verified today yet'+(lastV?' · latest verification date: '+lastV:'')+')</span>':''),vt,'Paid today &amp; verified today','Paid earlier, verified today')+vg('Verified THIS MONTH (by verification date) · '+t.slice(0,7),vm,'Paid this month','Paid earlier, verified this month')+
-    '<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+(vb?' <span class="mu" style="text-transform:none">(by verification date, verified amount only)</span>':'')+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
+  $('c_k').innerHTML=topCards(t)+'<div id="c_dd"></div>'+'<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+(vb?' <span class="mu" style="text-transform:none">(by verification date, verified amount only)</span>':'')+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
+  cdDraw();
   /* chart */
   var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
   var by={};rg.forEach(function(r){var m=by[r.d]=by[r.d]||{v:0,u:0,p:{}};m.v+=r.v;m.u+=r.u;m.p[r.pid]=1});
