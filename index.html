@@ -474,17 +474,17 @@ function semView(){if(!$('sv_t'))return;var SEL=MS.os.map(Number),S=[];for(var i
   tbl('sv_t',hd,rows,null);SVR={head:hd,rows:csv};$('sv_n').textContent=LA.length.toLocaleString('en-IN')+' students in the current filters';nextSem()}
 var NSR=null;
 function nextSem(){if(!$('ns_t'))return;var M={};
-  LA.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b,m=M[k]=M[k]||{c:c,b:b,cur:/^\d{4}$/.test(b)?cs(b,c):0,n:0,f:0,p:0,e:0,l:0,t:0,cf:0};
+  LA.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b,m=M[k]=M[k]||{c:c,b:b,cur:/^\d{4}$/.test(b)?cs(b,c):0,n:0,f:0,p:0,v:0,u:0,e:0,x:0,l:0};
     var cu=m.cur;m.n++;if(!cu)return;
-    if(cu+1<=8){m.f+=num(r['Sem'+(cu+1)+' Fee']);m.p+=num(r['Sem'+(cu+1)+' Fee Paid']);m.e+=num(r['Sem'+(cu+1)+' Fee Pending'])}
-    for(var i=cu+2;i<=8;i++)m.l+=num(r['Sem'+i+' Fee Pending']);
-    for(var i2=cu+1;i2<=8;i2++)m.t+=num(r['Sem'+i2+' Fee Pending'])});
+    /* same per-student numbers as the "Next semester" cards at the top of Overview */
+    m.f+=num(r._nf);m.p+=num(r._np);m.v+=num(r._nv);m.u+=num(r._nu);m.e+=num(r._ne);m.x+=num(r._nnr);
+    for(var i=cu+2;i<=8;i++)m.l+=num(r['Sem'+i+' Fee Pending'])});
   var K=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return m.cur}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),
-    c=function(v){return v?fmt(v):'<span class="mu">-</span>'},T={n:0,f:0,p:0,e:0,l:0,t:0};
-  var rows=K.map(function(m){T.n+=m.n;T.f+=m.f;T.p+=m.p;T.e+=m.e;T.l+=m.l;T.t+=m.t;return[esc(m.c)+' &middot; '+esc(m.b),'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'-',c(m.f),c(m.p),c(m.e),c(m.l),c(m.t),m.n.toLocaleString('en-IN')]}),
-    hd=['Campus &middot; Batch','Current sem','Next sem','Next sem fee','Next sem paid','Next sem pending','Later sems pending (after next)','Total still to come (next + later)','Students'];
-  NSR={head:['Campus','Batch','Current sem','Next sem','Next sem fee','Next sem paid','Next sem pending','Later sems pending','Total still to come','Students'],rows:K.map(function(m){return[m.c,m.b,'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'',Math.round(m.f),Math.round(m.p),Math.round(m.e),Math.round(m.l),Math.round(m.t),m.n]})};
-  tbl('ns_t',hd,rows,K.length?['Total','','','',c(T.f),c(T.p),c(T.e),c(T.l),c(T.t),T.n.toLocaleString('en-IN')].map(function(x,i){return i===3?c(T.f):x}):null);
+    c=function(v){return v?fmt(v):'<span class="mu">-</span>'},T={n:0,f:0,p:0,v:0,u:0,e:0,x:0,l:0};
+  var rows=K.map(function(m){['n','f','p','v','u','e','x','l'].forEach(function(q){T[q]+=m[q]});return[esc(m.c)+' &middot; '+esc(m.b),'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'-',c(m.f),c(m.p),c(m.v),c(m.u),c(m.e),c(m.x),c(m.l),m.n.toLocaleString('en-IN')]}),
+    hd=['Campus &middot; Batch','Current sem','Next sem','Next sem fee','Next sem received (verified + unverified)','Next sem verified','Next sem unverified','Next sem pending (as on dashboard)','Next sem NOT RECEIVED (fee - verified - unverified)','Later sems pending (after next)','Students'];
+  NSR={head:['Campus','Batch','Current sem','Next sem','Next sem fee','Next sem received','Next sem verified','Next sem unverified','Next sem pending (as on dashboard)','Next sem not received','Later sems pending','Students'],rows:K.map(function(m){return[m.c,m.b,'Sem '+m.cur,m.cur<8?'Sem '+(m.cur+1):'',Math.round(m.f),Math.round(m.p),Math.round(m.v),Math.round(m.u),Math.round(m.e),Math.round(m.x),Math.round(m.l),m.n]})};
+  tbl('ns_t',hd,rows,K.length?['Total','','',c(T.f),c(T.p),c(T.v),c(T.u),c(T.e),c(T.x),c(T.l),T.n.toLocaleString('en-IN')]:null);
   if(!K.length)$('ns_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>'}
 function expNS(){if(!NSR||!NSR.rows.length){alert('No data');return}dl('next-semester-campus-batch.csv',NSR.head,NSR.rows)}
 function expSV(){if(!SVR||!SVR.rows.length){alert('No data');return}dl('semester-view.csv',SVR.head,SVR.rows)}
