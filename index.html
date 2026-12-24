@@ -116,10 +116,10 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="w">
 <div class="top"><div><h1>Fees Dashboard <span class="sub">(Active students only)</span></h1><div class="sub" id="src">Loading...</div></div>
 <div><button class="btn adm" onclick="document.getElementById('f').click()">Upload CSV</button>
-<button class="btn g adm" onclick="demo()">Demo data</button><button class="btn g" onclick="refresh()">Refresh</button> <span class="sub" id="who"></span> <button class="btn g" onclick="signout()">Sign out</button><input type="file" id="f" accept=".csv" hidden></div></div>
+<button class="btn g adm" onclick="demo()">Demo data</button><button class="btn g" onclick="refresh()">Refresh</button><button class="btn g" id="syncb" onclick="syncNow()" title="Pull the latest SAVED Redash results into Supabase right now, then reload the dashboard">Sync now</button> <span class="sub" id="who"></span> <button class="btn g" onclick="signout()">Sign out</button><input type="file" id="f" accept=".csv" hidden></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="go(1)">Overview</button><button class="tab" id="t2" onclick="go(2)">Students &amp; Disposition</button><button class="tab" id="t3" onclick="go(3)">Follow-ups (promise dates)</button><button class="tab" id="t4" onclick="go(4)">Collections (daily)</button><button class="tab" id="t5" onclick="go(5)">DRCC</button></div>
 <div class="sub" id="dnote" style="margin:-4px 0 10px"></div>
-<div id="pg1"><div class="fl" id="fl"></div>
+<div id="pg1"><div class="fl" id="fl"></div><div id="svc"></div>
 <div id="k2" style="margin-bottom:14px"></div>
 <div class="sub" style="margin:0 0 12px"><label style="cursor:pointer"><input type="checkbox" id="pj" checked onchange="PROJ=this.checked;draw()" style="vertical-align:middle"> Assume scholarship continues in later installments <span class="mu">(applies to Semester-wise, Batch x Semester and Fee header-wise tables)</span></label> <span id="pjn" class="mu"></span> <span style="margin-left:18px;white-space:nowrap"><b>View:</b> <select id="uv" onchange="UV=this.value;draw()"><option value="sem">Semester-wise</option><option value="year">Year-wise</option></select> <span class="mu">(all campuses &amp; batches)</span></span><br><label style="cursor:pointer"><input type="checkbox" id="unv" onchange="UNVU=this.checked;UNV=UNVU;if(RAWD)reloadVF();else draw()" style="vertical-align:middle"> Count unverified payments as received for Pending <span class="mu">(off = Pending is fee minus verified money only)</span></label><label class="adm" style="cursor:pointer;display:block"><input type="checkbox" id="dr_on2" onchange="setDrccOn(this.checked)" style="vertical-align:middle"> Add ₹1,00,000 for 2026-batch DRCC students who have a Prapti number <span class="mu">(admin only; set on the DRCC tab)</span></label></div>
 <div id="unvn" class="sub" style="margin:-6px 0 12px"></div>
@@ -137,6 +137,9 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 <div class="c" style="margin-bottom:12px"><h3>Fee header-wise (Sunstone / Year / other installments; Year split into semesters)</h3><div class="tw"><table id="hd" style="min-width:900px"></table></div></div>
 <div class="g2"><div class="c"><h3>Semester-wise (total)</h3><div class="lg"><b class="p"></b>Paid<b class="q"></b>Pending</div><div id="sm"></div></div>
 <div class="c"><h3>Batch x Semester pending</h3><div class="tw"><table id="bs" style="min-width:560px"></table></div></div></div>
+<div class="c" style="margin-bottom:12px"><h3>Semester view <span class="mu" style="font-weight:500;font-size:12px">· follows the filters at the top (campus, batch, semester ...). Amounts are the full fee of the semester, and "till this sem" adds Sem 1 up to that sem</span></h3>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="sub">Pick semesters with the <b>All Semesters</b> filter at the top (tick one or many)</span><button class="btn g" onclick="expSV()">Download CSV</button><span class="sub" id="sv_n"></span></div>
+<div class="tw"><table id="sv_t" style="min-width:760px"></table></div></div>
 <div class="c"><div class="top" style="margin:0 0 8px"><h3 style="margin:0" id="tp_h">Top pending students</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="q" placeholder="Search by name or ID"><button class="btn" onclick="expT()">Download CSV</button></div></div>
 <div id="vt" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
 <div id="sf" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
@@ -199,7 +202,7 @@ select,input{border-radius:10px}select:focus,input:focus{outline:2px solid var(-
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-var R=[],MS={om:[],ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[],cb:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op,Mode:MS.om};
+var R=[],MS={os:[],om:[],ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[],cb:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op,Mode:MS.om};
 var num=function(v){var n=parseFloat(String(v==null?'':v).replace(/[₹,\s]/g,''));return isNaN(n)?0:n};
 var fmt=function(n){n=Math.round(n);return '₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' L':n.toLocaleString('en-IN'))};
 var $=function(i){return document.getElementById(i)};
@@ -213,7 +216,7 @@ $(el).innerHTML=rows.map(function(r){var t=r.a+r.b;return '<div class="r"><div c
 function single(el,rows){var mx=Math.max.apply(null,rows.map(function(r){return r.v}).concat([1]));
 $(el).innerHTML=rows.map(function(r){return '<div class="r"><div class="n" title="'+r.n+'">'+r.n+'</div><div class="bar"><i class="o" style="width:'+(r.v/mx*100)+'%"></i></div><div>'+fmt(r.v)+'</div></div>'}).join('')||'<div class="sub">No data</div>'}
 /* ---- multi-select filters ---- */
-var MSLAB={},MSTXT={},MSCB={om:function(){draw()},ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()},cc:function(){drawC()},cb:function(){drawC()}};
+var MSLAB={},MSTXT={},MSCB={os:function(){draw()},om:function(){draw()},ov:function(){reloadVF()},oc:function(){draw()},ob:function(){draw()},op:function(){draw()},sc:function(){drawS()},sb:function(){drawS()},sr:function(){drawS()},sh:function(){drawS()},fs:function(){drawF()},fc:function(){drawF()},fr:function(){drawF()},cc:function(){drawC()},cb:function(){drawC()}};
 function msText(id){var s=MS[id];return !s.length?MSLAB[id]:(s.length===1?(MSTXT[id][s[0]]||s[0]):MSLAB[id].replace(/^All /,'')+': '+s.length+' selected')}
 function msHtml(id,label,opts){var s=MS[id],L=opts.map(function(o){return Array.isArray(o)?o:[o,o]});MSLAB[id]=label;MSTXT[id]={};L.forEach(function(o){MSTXT[id][o[0]]=o[1]});
   for(var i=s.length-1;i>=0;i--)if(!MSTXT[id].hasOwnProperty(s[i]))s.splice(i,1);
@@ -248,9 +251,9 @@ function modeUpd(){var c={},ks=Object.keys(F).filter(function(k){return k!=='Mod
   Array.prototype.forEach.call(d.querySelectorAll('label'),function(l){var i=l.querySelector('input');if(!i)return;var n=i.value,t=n+' ('+(c[n]||0).toLocaleString('en-IN')+')';l.lastChild.textContent=t;MSTXT.om[n]=t});msRefresh('om')}
 function build(){var u=function(k){return Array.from(new Set(R.map(function(r){return r[k]}).filter(Boolean))).sort()};
 var op=document.querySelector('#fl details[open]'),oid=op&&op.dataset.id;
-$('fl').innerHTML=msHtml('oc','All Campus',u('Campus_Name'))+msHtml('ob','All Batch',u('Batch'))+msHtml('op','All Program',u('Program_Name'))+msHtml('om','All Payment Mode',modeOpts())+msHtml('ov','All Verification',[['5','Verified'],['0','Unverified']]);
+$('fl').innerHTML=msHtml('oc','All Campus',u('Campus_Name'))+msHtml('ob','All Batch',u('Batch'))+msHtml('op','All Program',u('Program_Name'))+msHtml('om','All Payment Mode',modeOpts())+msHtml('ov','All Verification',[['5','Verified'],['0','Unverified']])+msHtml('os','All Semesters',[1,2,3,4,5,6,7,8].map(function(i){return [String(i),'Sem '+i]}));
 if(oid){var dd=document.querySelector('details.ms[data-id="'+oid+'"]');if(dd)dd.setAttribute('open','')}}
-function draw(){modeUpd();var a=R.filter(function(r){return Object.keys(F).every(function(k){return !F[k].length||F[k].indexOf(r[k])>-1})});
+function draw(){modeUpd();var a=R.filter(function(r){return Object.keys(F).every(function(k){return !F[k].length||F[k].indexOf(r[k])>-1})});LA=a;try{semView()}catch(e){}
 PJ=PROJ&&a.some(function(r){return r._I});
 var kc=function(l,v){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>'};
 /* payment status + % funnel (students with fee due till date; counts use ALL money received, verified + unverified) */
@@ -454,6 +457,30 @@ function fetchData(quiet,done){post({action:'data'},function(j){
   load(j.rows,'Live data · '+j.rows.length+' rows · '+SCOPE+' · updated '+stamp()+(j.skipped?' · '+j.skipped+' student(s) skipped: no campus/batch in the sheet':''),quiet);
   if(pg===4){fillC();drawC()}/* Collections tab open: redraw now that the student fees have arrived */
   if(done)done()})}
+var LA=[],SVR=null,SYNCING=false;
+function semView(){if(!$('sv_t'))return;var SEL=MS.os.map(Number),S=[];for(var i=1;i<=8;i++)S.push({f:0,p:0,e:0,k:0});
+  LA.forEach(function(r){for(var i=1;i<=8;i++){var f=num(r['Sem'+i+' Fee']),p=num(r['Sem'+i+' Fee Paid']),e=num(r['Sem'+i+' Fee Pending']);S[i-1].f+=f;S[i-1].p+=p;S[i-1].e+=e;if(f>0)S[i-1].k++}});
+  var cf=0,cp=0,ce=0,rows=[],csv=[];
+  for(var i=1;i<=8;i++){var q=S[i-1];cf+=q.f;cp+=q.p;ce+=q.e;if(SEL.length&&SEL.indexOf(i)<0)continue;
+    var c=function(v){return v?fmt(v):'<span class="mu">-</span>'};
+    rows.push(['Sem '+i,c(q.f),c(q.p),c(q.e),c(cf),c(cp),c(ce),q.k.toLocaleString('en-IN')]);csv.push(['Sem '+i,Math.round(q.f),Math.round(q.p),Math.round(q.e),Math.round(cf),Math.round(cp),Math.round(ce),q.k])}
+  var tf=0,tp=0,te=0,tk=0,sl=[];SEL.slice().sort(function(x,y){return x-y}).forEach(function(i){var q=S[i-1];tf+=q.f;tp+=q.p;te+=q.e;sl.push('Sem '+i)});
+  LA.forEach(function(r){if(SEL.some(function(i){return num(r['Sem'+i+' Fee'])>0}))tk++});
+  var kk=function(l,v,col,sub){return '<div class="c" style="border-left:4px solid '+col+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'};
+  $('svc').innerHTML=SEL.length?'<div class="gh">Selected semesters &middot; '+sl.join(' + ')+' &middot; '+LA.length.toLocaleString('en-IN')+' students in the filters</div><div class="kk">'+kk('Fee of these semesters',fmt(tf),'#0b1f4b','full semester fee')+kk('Paid',fmt(tp),'#16a34a','received against these semesters')+kk('Pending',fmt(te),'#dc2626',(tf?Math.round(te/tf*100)+'% of the fee':'-'))+kk('Students',tk.toLocaleString('en-IN'),'#64748b','having fee in these semesters')+'</div>':'';
+  var hd=['Semester','Sem fee','Sem paid','Sem pending','Fee till this sem','Paid till this sem','Pending till this sem','Students with fee'];
+  tbl('sv_t',hd,rows,null);SVR={head:hd,rows:csv};$('sv_n').textContent=LA.length.toLocaleString('en-IN')+' students in the current filters'}
+function expSV(){if(!SVR||!SVR.rows.length){alert('No data');return}dl('semester-view.csv',SVR.head,SVR.rows)}
+function syncNow(){if(SYNCING||!API||document.body.classList.contains('locked'))return;SYNCING=true;var b=$('syncb'),t0=Date.now(),tm;
+  b.disabled=true;b.textContent='Syncing...';
+  var tick=function(){$('src').textContent='Syncing latest data from Redash... '+Math.round((Date.now()-t0)/1000)+'s (takes 1-2 minutes, keep this page open)'};tick();tm=setInterval(tick,1000);
+  post({action:'sync'},function(j){clearInterval(tm);SYNCING=false;b.disabled=false;b.textContent='Sync now';
+    if(!j.ok){$('src').textContent='Sync failed: '+(j.err||'error');alert('Sync failed: '+(j.err||'error'));return}
+    if(j.skipped){$('src').textContent=(j.running?'A sync is already running':'Synced just now')+' - loading what is in Supabase...';refresh();return}
+    var bad=(j.results||[]).filter(function(r){return r.status!=='ok'}),n=(j.results||[]).length-bad.length;
+    $('src').textContent='Synced '+n+' of '+(j.results||[]).length+' queries'+(bad.length?' - failed: '+bad.map(function(r){return r.key+(r.message?' ('+r.message+')':'')}).join(', '):'')+'. Loading...';
+    if(bad.length)alert('These queries could not be synced, so their old data stays:\n'+bad.map(function(r){return r.key+': '+(r.message||'error')}).join('\n'));
+    refresh()})}
 function refresh(){ATT=null;try{localStorage.removeItem('fd_att_'+((sessGet()||{}).user||''))}catch(e){}if(SHA)attLoad(function(){if(pg===1)draw()});if(!API||document.body.classList.contains('locked'))return;
   var nop=function(){};$('src').textContent='Refreshing data...';/* no full-screen loader here: the loader is shown only once, when the page is opened */
   fetchData(true,function(){drLoad(nop)});
@@ -696,17 +723,21 @@ function expCur(){var rows=[],tot=[0,0,0,0,0,0];
   rows.push(['TOTAL','','','','','',Math.round(tot[0]),Math.round(tot[1]),Math.round(tot[2]),Math.round(tot[3]),Math.round(tot[4]),Math.round(tot[5]),'','']);
   dl('current-sem-pending-dump.csv',['Name','ID','Campus','Batch','Mode of payment','Current semester','Current sem fee','Current sem received (verified + unverified)','Current sem verified','Current sem unverified','CURRENT SEM NOT RECEIVED (Verified + Unverified amount is counted here)','Current sem pending (as on dashboard: verified money only)','Verified till date (all sems)','Unverified till date (all sems)'],rows)}
 var DR={},DRL=[],DRON=false,DRCC_AMT=100000,DRCC_BATCH='2026';
-var FTD=[],FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
+var FTD=[],FTDALL=[],RJ={},FTDERR='',LS=[],LF=[],TOPX=null,CROWS=[];
 /* ================= Payment requests (raised / verified / unverified / rejected) ================= */
 var REQ=[],REQERR='',RROWS=null,RLIST=[];
-function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});REQERR=''}else REQERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
-function rSum(L){var o={R:{n:0,a:0},V:{n:0,a:0},U:{n:0,a:0},X:{n:0,a:0}};L.forEach(function(r){o.R.n++;o.R.a+=r.t;var k=r.st==='V'?'V':r.st==='U'?'U':r.st==='R'?'X':'';if(k){o[k].n++;o[k].a+=r.t}});return o}
+function reqLoad(cb){post({action:'req'},function(j){if(j.ok){REQ=(j.rows||[]).map(function(r){return{d:String(r.d||'').slice(0,10),pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,t:num(r.t),st:r.st,pd:String(r.pd||'').slice(0,10),m:r.m,rm:r.rm}});RJ={};REQ.forEach(function(r){if(r.st==='R'&&r.pid!=null&&r.pid!=='')RJ[String(r.pid)]=1});FTD=ftdNet(FTDALL);REQERR=''}else REQERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
+function ftdNet(L){return L.filter(function(r){return !RJ[String(r.pid)]})}/* a payment whose request was REJECTED is not money received: drop it from collections */
+function rSum(L){var o={R:{n:0,a:0},V:{n:0,a:0},U:{n:0,a:0},X:{n:0,a:0}};L.forEach(function(r){if(r.st!=='R'){o.R.n++;o.R.a+=r.t}var k=r.st==='V'?'V':r.st==='U'?'U':r.st==='R'?'X':'';if(k){o[k].n++;o[k].a+=r.t}});return o}
 function inCB(c,b){var cc=MS.cc,bb=MS.cb;return(!cc.length||cc.indexOf(c)>-1)&&(!bb.length||bb.indexOf(String(b==null?'':b).trim())>-1)}
 function cardsGrp(title,a,b){var c=agg(FTD.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b})),q=rSum(REQ.filter(function(r){return inCB(r.c,r.b)&&r.d>=a&&r.d<=b}));
   var k=function(l,amt,n,col,sub){return '<div class="c" style="border-left:4px solid '+col+'"><div class="l">'+l+'</div><div class="v">'+fmt(amt)+' <small>'+n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'};
-  return '<div class="gh">'+title+'</div><div class="kk">'+k('Collected',c.t,c.n,'#0891b2','money received (by payment date)')+k('Received on Alta app',c.a,c.na,'#0d9488','Cashfree / Cashfree link / Easebuzz')+k('Received on other modes',c.x,c.nx,'#64748b','UPI, bank, Paytm, cash, campus, etc.')+k('Raised',q.R.a,q.R.n,'#0b1f4b','requests submitted by students')+k('Verified',q.V.a,q.V.n,'#16a34a','of the raised')+k('Unverified (pending)',q.U.a,q.U.n,'#f97316','of the raised')+k('Rejected',q.X.a,q.X.n,'#dc2626','of the raised')+'</div>'}
+  return '<div class="gh">'+title+'</div><div class="kk">'+k('Collected',c.t,c.n,'#0891b2','money received (by payment date)')+k('Received on Alta app',c.a,c.na,'#0d9488','Cashfree / Cashfree link / Easebuzz')+k('Received on other modes',c.x,c.nx,'#64748b','UPI, bank, Paytm, cash, campus, etc.')+k('Raised',q.R.a,q.R.n,'#0b1f4b','requests submitted (rejected ones not counted)')+k('Verified',q.V.a,q.V.n,'#16a34a','of the raised')+k('Unverified (pending)',q.U.a,q.U.n,'#f97316','of the raised')+k('Rejected',q.X.a,q.X.n,'#dc2626','not counted in collected or raised')+'</div>'}
 var TG={},TGERR='';
-function tgtLoad(cb){post({action:'tgt'},function(j){TG={};if(j.ok){(j.rows||[]).forEach(function(x){TG[x.kind+'|'+x.key+'|'+x.campus+'|'+x.batch]={amt:num(x.amount),end:x.end||''}});TGERR=''}else TGERR=j.err||'error';if($('p_a')&&!$('p_a').dataset.u){$('p_a').value='';$('p_b').value=''}if(pg===4){drawR();drawP()}if(cb)cb()})}
+function tgtLoad(cb){post({action:'tgt'},function(j){TG={};TGL={};if(j.ok){var rr=(j.rows||[]).slice().sort(function(x,y){return String(x.ts||'')<String(y.ts||'')?-1:String(x.ts||'')>String(y.ts||'')?1:0});
+    rr.forEach(function(x){if(x.kind==='period'){var due=x.end||x.key,k='period|'+due+'|'+x.campus+'|'+x.batch,fr=x.key<due?x.key:String(x.ts||'').slice(0,10),o=TG[k];
+        (TGL[k]=TGL[k]||[]).push(x.key);TG[k]={amt:num(x.amount),end:due,from:(o&&o.from&&o.from<fr?o.from:fr)||''}}
+      else TG[x.kind+'|'+x.key+'|'+x.campus+'|'+x.batch]={amt:num(x.amount),end:x.end||''}});TGERR=''}else TGERR=j.err||'error';if($('p_a')&&!$('p_a').dataset.u){$('p_a').value='';$('p_b').value=''}if(pg===4){drawR();drawP()}if(cb)cb()})}
 function parseAmt(v){v=String(v==null?'':v).toLowerCase().replace(/[\u20b9,\s]/g,'');if(!v)return 0;var m=v.match(/^([\d.]+)(k|l|lac|lacs|lakh|lakhs|cr|crore|crores)?$/);if(!m)return NaN;var n=parseFloat(m[1]),u=m[2]||'';return Math.round(n*(u==='k'?1e3:(u[0]==='l'?1e5:(u==='cr'||u==='crore'||u==='crores')?1e7:1)))}
 function monthEnd(t){var y=+t.slice(0,4),m=+t.slice(5,7);return t.slice(0,8).replace(/\d\d$/,'')+('0'+new Date(y,m,0).getDate()).slice(-2)}
 function tgCtx(){var t=today(),p=$('r_p').value,a,b,lab,kind='',key='';
@@ -763,17 +794,18 @@ function saveTg(){var X=tgCtx();if(!X.kind)return;var out=[],bad='',end=X.kind==
   if(!out.length){alert('No changes to save.');return}
   var b=$('r_sv');b.disabled=true;b.textContent='Saving...';
   post({action:'tgt_save',rows:out},function(j){b.disabled=false;b.textContent='Save targets';if(!j.ok){alert('Could not save: '+(j.err||'error'));return}tgtLoad(function(){})})}
-var PROWS=null,PSPL=false;
+var PROWS=null,PSPL=false,TGL={};/* TGL: every stored key behind a period target, so an old (start-date keyed) save can be cleared when the target is changed */
 function pCtx(){var t=today(),a=$('p_a').value,b=$('p_b').value;
-  if(!a||!b){var best='',e='';Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]==='period'&&q[1]>best&&TG[k].end){best=q[1];e=TG[k].end}});
-    if(best){if(!a)a=best;if(!b)b=e}else{if(!a)a=t;if(!b)b=monthEnd(t.slice(0,7))}
+  if(!a||!b){var cur='',latest='';Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]!=='period')return;var d=q[1];if(d>=t&&(!cur||d<cur))cur=d;if(d>latest)latest=d});
+    var due=b||cur||latest,fr='';Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]==='period'&&q[1]===due&&TG[k].from&&(!fr||TG[k].from<fr))fr=TG[k].from});
+    if(!b)b=due||monthEnd(t.slice(0,7));if(!a)a=(fr&&fr<=b?fr:t);if(a>b)a=b;
     $('p_a').value=a;$('p_b').value=b}
   return{t:t,a:a,b:b}}
 function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hide=$('p_h').checked;
   $('p_sv').hidden=!adm;
   if(!a||!b||b<a){$('p_note').textContent='Choose a valid From date and Till date.';$('p_t').innerHTML='';return}
   var upto=t<b?t:b,left=b>=t?Math.round((new Date(b+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)+1:0;
-  $('p_note').textContent='Target from '+a+' till '+b+(t<a?' (not started yet)':'')+'.  Achieved = all money counted from '+a+' to '+(t<b?'today':b)+': (1) paid in this period (verified + unverified), (2) older money that got verified in this period, (3) older money whose request was raised in this period (rejected not counted; nothing is counted twice). Remaining = Target - Collected. Pending columns are the current till-date numbers, so pending falls as money is paid. Use the button to see the 3-part breakdown and the Alta app / other modes split (those two are for money paid in the period). Campus and Batch filters above apply.'+(TGERR==='unknown action'?' (Targets need the updated Apps Script.)':TGERR?' (Could not load targets: '+TGERR+')':'');
+  $('p_note').textContent='Target till '+b+' (stays the same whatever From date you pick; From only decides which days of money are counted). Counting from '+a+(t<a?' (not started yet)':'')+'.  Achieved = all money counted from '+a+' to '+(t<b?'today':b)+': (1) paid in this period (verified + unverified), (2) older money that got verified in this period, (3) older money whose request was raised in this period (rejected not counted; nothing is counted twice). Remaining = Target - Collected. Pending columns are the current till-date numbers, so pending falls as money is paid. Use the button to see the 3-part breakdown and the Alta app / other modes split (those two are for money paid in the period). Campus and Batch filters above apply.'+(TGERR==='unknown action'?' (Targets need the updated Apps Script.)':TGERR?' (Could not load targets: '+TGERR+')':'');
   var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],B:[],Q:[],T:0,P:0,E:0,CF:0,CP:0,CE:0}};
   R.forEach(function(r){if(inCB(r.Campus_Name,r.Batch)){var m=slot(r.Campus_Name,r.Batch);m.T+=num(r['Total Fee Till Date']);m.P+=num(r['Total Fee Paid Till Date']);m.E+=num(r['Total Fee Pending Till Date']);m.CF+=num(r._cf);m.CP+=num(r._cp);m.CE+=num(r._ce)}});
   var seen={};
@@ -782,8 +814,8 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d<a&&r.v>0&&r.vd&&r.vd>=a&&r.vd<=upto){slot(r.c,r.b).B.push(r);seen[r.pid]=1}});
   /* older money (paid before the start date) whose request was RAISED inside the period (rejected ones are not money) */
   (typeof REQ!=='undefined'?REQ:[]).forEach(function(r){if(inCB(r.c,r.b)&&r.st!=='R'&&r.d>=a&&r.d<=upto&&r.pd&&r.pd<a&&!seen[r.pid]){slot(r.c,r.b).Q.push(r);seen[r.pid]=1}});
-  Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]==='period'&&q[1]===a&&inCB(q[2],q[3]))slot(q[2],q[3])});
-  var gt=function(m){var x=TG['period|'+a+'|'+m.c+'|'+m.b];return x?x.amt:0};
+  Object.keys(TG).forEach(function(k){var q=k.split('|');if(q[0]==='period'&&q[1]===b&&inCB(q[2],q[3]))slot(q[2],q[3])});
+  var gt=function(m){var x=TG['period|'+b+'|'+m.c+'|'+m.b];return x&&x.amt>0?x.amt:0};
   var K=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!hide||gt(m)>0}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0});
   var fcell=function(v){return v?fmt(v):'<span class="mu">-</span>'},pcell=function(c,g){if(!g)return '<span class="mu">-</span>';var x=c/g*100;return '<b style="color:'+(x>=100?'#16a34a':x>=50?'#f59e0b':'#dc2626')+'">'+x.toFixed(0)+'%</b>'};
   var tin=function(m,g){return adm?'<input class="tp" data-c="'+esc(m.c)+'" data-b="'+esc(m.b)+'" data-old="'+g+'" value="'+(g?g:'')+'" placeholder="0" inputmode="numeric" style="width:96px;text-align:right;padding:3px 6px">':fcell(g)};
@@ -806,8 +838,8 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   PROWS={head:['Campus','Batch','Current sem','Fee till date','Paid till date','Pending till date','Current sem fee','Current sem paid','Current sem pending','Target','Collected','Target achieved %','Target remaining','Needed per day','Verified','Unverified','Paid in period','Earlier paid, verified in period','Earlier paid, raised in period','Received on Alta app','Received on other modes'],rows:csv,a:a,b:b}}
 function saveTgP(){if(!PTG)return;var X=pCtx(),a=X.a,b=X.b;if(!a||!b||b<a){alert('Choose a valid From and Till date first.');return}
   var out=[],bad='';Array.prototype.forEach.call($('p_t').querySelectorAll('input.tp'),function(i){var v=parseAmt(i.value),old=num(i.dataset.old);if(isNaN(v)){bad=i.value;return}
-    var sameEnd=((TG['period|'+a+'|'+i.dataset.c+'|'+i.dataset.b]||{}).end||'')===b;
-    if(v!==old||(v>0&&!sameEnd))out.push({kind:'period',key:a,campus:i.dataset.c,batch:i.dataset.b,amount:v,end:b})});
+    if(v!==old){out.push({kind:'period',key:b,campus:i.dataset.c,batch:i.dataset.b,amount:v,end:b});
+      (TGL['period|'+b+'|'+i.dataset.c+'|'+i.dataset.b]||[]).forEach(function(k){if(k!==b)out.push({kind:'period',key:k,campus:i.dataset.c,batch:i.dataset.b,amount:0,end:b})})}});
   if(bad){alert('"'+bad+'" is not a valid amount. Use numbers like 500000, 5,00,000, 5L or 2cr.');return}
   if(!out.length){alert('No changes to save.');return}
   var bt=$('p_sv');bt.disabled=true;bt.textContent='Saving...';
@@ -819,7 +851,7 @@ function expRL(){if(!RLIST.length){alert('No data');return}dl('payment-requests-
 function normF(r){var d=String(r.d==null?'':r.d).trim(),m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)d=m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);else d=d.slice(0,10);
   return{d:d,pid:r.pid,sid:r.sid,n:r.n,c:String(r.c||'').trim(),b:r.b,h:r.h,i:r.i,t:num(r.t),v:num(r.v),u:num(r.u),m:r.m,vd:vdn(r.vd)}}
 function vdn(x){var d=String(x==null?'':x).trim();if(!d)return '';var m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);if(/^\d{5}(\.\d+)?$/.test(d))return xd(d);return d.slice(0,10)}
-function ftdLoad(cb){post({action:'ftd'},function(j){if(j.ok){FTD=(j.rows||[]).map(normF);FTDERR='';cacheSet('ftd',j.rows||[])}else FTDERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
+function ftdLoad(cb){post({action:'ftd'},function(j){if(j.ok){FTDALL=(j.rows||[]).map(normF);FTD=ftdNet(FTDALL);FTDERR='';cacheSet('ftd',j.rows||[])}else FTDERR=j.err||'error';fillC();if(pg===4)drawC();if(cb)cb()})}
 function fillC(){var L=FTD.concat(REQ),u=Array.from(new Set(L.map(function(r){return r.c}).filter(Boolean))).sort(),b=Array.from(new Set(L.map(function(r){return String(r.b==null?'':r.b).trim()}).filter(Boolean))).sort();$('c_c').innerHTML=msHtml('cc','All campuses',u);$('c_bt').innerHTML=msHtml('cb','All batches',b)}
 function addD(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 function setR(a,b){$('c_a').value=a;$('c_b').value=b;$('c_m').value=a.slice(0,7)===b.slice(0,7)?a.slice(0,7):'';drawC()}
@@ -912,7 +944,7 @@ function unlock(j,e){ROLE=j.role;PTG=!!j.ptg;SCOPE=j.scope;document.body.classLi
 document.getElementById('who').textContent=e+' ('+(ROLE==='admin'?'Admin':'Viewer')+' · '+j.scope+')';
 if(ROLE!=='admin')Array.prototype.forEach.call(document.querySelectorAll('.adm'),function(x){x.hidden=true;x.style.display='none'});
 var cd=cacheGet('data'),cf=cacheGet('ftd'),cdr=cacheGet('drcc');if(cdr&&cdr.o){(cdr.o.rows||[]).forEach(function(x){DR[String(x.id)]=x.prapti});DRL=cdr.o.rows||[];DRON=!!cdr.o.on;drSync()}
-if(cf&&cf.o)FTD=cf.o.map(normF);
+if(cf&&cf.o){FTDALL=cf.o.map(normF);FTD=ftdNet(FTDALL)}
 if(cd&&cd.o&&cd.o.rows)load(cd.o.rows,'Saved data from '+new Date(cd.ts).toLocaleString('en-IN')+' · refreshing...',false);
 var hasC=!!(cd&&cd.o&&cd.o.rows&&cd.o.rows.length);/* saved data is already on screen: refresh quietly in the background, no blocking loader */
 ldBegin(4,'Data load ho raha hai...');/* loader once, when the page opens */
