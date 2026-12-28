@@ -1009,6 +1009,7 @@ function cdOpen(k){CDK=CDK===k?'':k;drawC();if(CDK){var e=$('c_dd');if(e&&e.scro
 function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;return}
   var t=today(),D=cdDefs(t)[CDK],L=cdRows(CDK,t),N=function(v){return Math.round(v).toLocaleString('en-IN')},M={},tot={a:0,app:0,oth:0,p:{}};
   L.forEach(function(x){var r=x.r,c=r.c||'-',bt=String(r.b==null||r.b===''?'-':r.b).trim(),k=c+'|'+bt,m=M[k]=M[k]||{c:c,b:bt,a:0,app:0,oth:0,p:{}};m.a+=x.a;m.p[r.pid]=1;tot.a+=x.a;tot.p[r.pid]=1;if(isApp(r.m)){m.app+=x.a;tot.app+=x.a}else{m.oth+=x.a;tot.oth+=x.a}});
+  var RX={a:0,n:0};FTDALL.forEach(function(r){if(RJ[String(r.pid)]&&inCB(r.c,r.b)&&D.f(r)){var v=D.a(r);if(v>0){RX.a+=v;RX.n++}}});
   var ct={};Object.keys(M).forEach(function(k){ct[M[k].c]=(ct[M[k].c]||0)+M[k].a});
   var K=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c===y.c?(x.b<y.b?-1:x.b>y.b?1:0):ct[y.c]-ct[x.c]||(x.c<y.c?-1:1)});
   var bh=['Campus','Batch','Amount','Payments','On Alta app','On other modes'],br=K.map(function(m){return[esc(m.c),esc(m.b),N(m.a),Object.keys(m.p).length.toLocaleString('en-IN'),N(m.app),N(m.oth)]});
@@ -1016,7 +1017,7 @@ function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;
     pr=function(x){var r=x.r;return[r.d,r.vd||'',r.pid,r.sid,r.n,r.c,r.b,Math.round(x.a),r.m||'']};
   CDD={name:D.n,bh:['Campus','Batch','Amount','Payments','On Alta app','On other modes'],brows:K.map(function(m){return[m.c,m.b,Math.round(m.a),Object.keys(m.p).length,Math.round(m.app),Math.round(m.oth)]}),ph:ph,prows:S.map(pr)};
   e.innerHTML='<div class="c" style="margin:8px 0 14px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">'+esc(D.n)+': '+fmt(tot.a)+' <span class="mu" style="font-weight:500">('+Object.keys(tot.p).length.toLocaleString('en-IN')+' payments)</span></h3><button class="btn g" onclick="cdCsv(1)">Download payments CSV</button><button class="btn g" onclick="cdCsv(0)">Download Campus x Batch CSV</button><button class="btn g" onclick="cdOpen(CDK)">Close</button></div>'+
-   '<div class="sub" style="margin:4px 0 8px">Follows the campus / batch filters below. Rejected payments are not included.</div><div style="font-weight:700;margin:6px 0 4px">Campus x Batch</div><div class="tw"><table id="cd_b" style="min-width:640px"></table></div>'+
+   '<div class="sub" style="margin:4px 0 8px">Follows the campus / batch filters below. Rejected payments are not included'+(RX.n?' <b style="color:#9b2c2c">(left out as rejected: '+N(RX.a)+', '+RX.n+' payments)</b>':' (none rejected here)')+'.</div><div style="font-weight:700;margin:6px 0 4px">Campus x Batch</div><div class="tw"><table id="cd_b" style="min-width:640px"></table></div>'+
    '<div style="font-weight:700;margin:14px 0 4px">Payments'+(S.length>300?' <span class="mu" style="font-weight:500">(showing the latest 300 of '+S.length.toLocaleString('en-IN')+'; the CSV has all)</span>':'')+'</div><div class="tw"><table id="cd_p" style="min-width:900px"></table></div></div>';
   tbl('cd_b',bh,br,K.length?['Total','',N(tot.a),Object.keys(tot.p).length.toLocaleString('en-IN'),N(tot.app),N(tot.oth)]:null);
   tbl('cd_p',ph,S.slice(0,300).map(function(x){var r=pr(x);r[4]=esc(r[4]);r[5]=esc(r[5]);r[6]=esc(r[6]);r[7]=N(r[7]);r[8]=esc(r[8]);return r}),null);
