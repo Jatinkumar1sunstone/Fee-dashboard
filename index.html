@@ -173,7 +173,7 @@ table.l2 th,table.l2 td{text-align:left}
 .hv-tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
 #dr_k .c{padding:8px 14px;min-width:0!important}#dr_k .c .v{font-size:17px}
 #cb td:nth-child(2),#cb th:nth-child(2){text-align:left}
-#c_k .kk{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+#c_k .kk{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .hvt tr.dim td{opacity:.55}.hvt .z{color:#b6bfcf}
 </style></head><body class="locked">
 <div id="ld"><div class="spin"></div><div class="pbar"><i id="ldb"></i></div><div class="pt" id="ldp">0%</div><div class="pm" id="ldm">Loading...</div></div>
@@ -242,9 +242,9 @@ table.l2 th,table.l2 td{text-align:left}
 <div class="tw"><table id="dr_t" class="l2" style="min-width:900px"><thead><tr><th>Student</th><th>Campus &middot; Batch</th><th>Fee till date</th><th>Received till date</th><th>Pending (till date)</th><th>Not received till date</th><th>Current sem</th><th>Current sem pending</th><th>DRCC amount</th><th>Prapti number</th><th>Saved by</th><th></th></tr></thead><tbody id="dr_b2"></tbody></table></div></div></div>
 <div id="pg6" hidden>
 <div class="hv-wrap"><div class="hv-top"><div><div class="hv-t">Harshit view</div><div class="hv-s">Campus &times; Batch: how much was due, how much came, how much is pending. Whole data, all campuses you can see.</div></div><button class="btn" style="background:#fff;color:#0b3d91;border:0;font-weight:700" onclick="expHV()">Download CSV</button></div>
-<div class="hv-tabs"><button class="btn" id="hvb_c" onclick="hvTab('c')">Current semester</button><button class="btn g" id="hvb_n" onclick="hvTab('n')">Next semester</button><button class="btn g" id="hvb_t" onclick="hvTab('t')">Pending till date</button></div>
+<div class="hv-tabs"><button class="btn" id="hvb_c" onclick="hvTab('c')">Current semester</button><button class="btn g" id="hvb_n" onclick="hvTab('n')">Next semester</button><button class="btn g" id="hvb_p" onclick="hvTab('p')">Previous sems pending</button><button class="btn g" id="hvb_t" onclick="hvTab('t')">Pending till date</button></div>
 <div id="hv_k"></div>
-<div class="tw" id="hw_c"><table id="hv_c" class="hvt"></table></div><div class="tw" id="hw_n" hidden><table id="hv_n" class="hvt"></table></div><div class="tw" id="hw_t" hidden><table id="hv_t" class="hvt"></table></div>
+<div class="tw" id="hw_c"><table id="hv_c" class="hvt"></table></div><div class="tw" id="hw_n" hidden><table id="hv_n" class="hvt"></table></div><div class="tw" id="hw_p" hidden><table id="hv_p" class="hvt"></table></div><div class="tw" id="hw_t" hidden><table id="hv_t" class="hvt"></table></div>
 <div class="hv-leg"><span class="hv-g">&#9632;</span> 85% or more received &nbsp; <span class="hv-a">&#9632;</span> 60 to 85% &nbsp; <span class="hv-r">&#9632;</span> below 60%</div></div></div>
 <div id="pg4" hidden>
 <div class="sub" id="c_note" style="margin-bottom:8px"></div>
@@ -506,12 +506,17 @@ function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN'
     $(id).innerHTML='<thead><tr><th>Campus</th><th>Batch</th><th>Semester</th><th>Total (due)</th><th>Received (verified + unverified)</th><th>Verified</th><th>Unverified</th><th>Pending (not received)</th><th>Received %</th><th>Students</th></tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="10" class="sub">Nothing to show.</td></tr>')+'</tbody>'+(L.length?'<tfoot><tr class="hv-tot"><td>Total</td><td></td><td></td><td>'+N(T.f)+'</td><td>'+N(tp)+'</td><td>'+N(T.v)+'</td><td>'+N(T.u)+'</td><td>'+N(T.x)+'</td><td>'+tpc.toFixed(1)+'%</td><td>'+T.n.toLocaleString('en-IN')+'</td></tr></tfoot>':'');
     return{f:T.f,p:tp,v:T.v,u:T.u,x:T.x,pc:tpc}};
   var c=one('hv_c',cur,'Current semester'),n=one('hv_n',nxt,'Next semester'),t=one('hv_t',til,'Pending till date');HVR=ex;
+  var pm={};a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim();if(!/^\d{4}$/.test(b))return;var m=pm[c+'|'+b]=pm[c+'|'+b]||{c:c,b:b,n:0,k:0,p:0,t:0};m.n++;var pv=num(r['Previous pending']);if(pv>0.5){m.k++;m.p+=pv}m.t+=num(r['Total Fee Pending Till Date'])});
+  var PL=Object.keys(pm).map(function(k){return pm[k]}).sort(function(x,y){return ((y.p>0.5)-(x.p>0.5))||y.p-x.p||(x.c<y.c?-1:1)}),PT={n:0,k:0,p:0,t:0},PD=function(v){return v>0.5?N(v):'<span class="z">&ndash;</span>'};
+  var prow=PL.map(function(m){PT.n+=m.n;PT.k+=m.k;PT.p+=m.p;PT.t+=m.t;ex.push(['Previous sems pending',m.c,m.b,'Previous sems','','','','',Math.round(m.p),'',m.k]);return'<tr'+(m.p<=0.5?' class="dim"':'')+'><td><b>'+esc(m.c)+'</b></td><td>'+esc(m.b)+'</td><td>Previous sems</td><td class="c-tot">'+PD(m.p)+'</td><td>'+m.k.toLocaleString('en-IN')+'</td><td>'+m.n.toLocaleString('en-IN')+'</td><td>'+(m.t>0.5?(m.p/m.t*100).toFixed(1)+'%':'<span class="z">&ndash;</span>')+'</td></tr>'});
+  if($('hv_p'))$('hv_p').innerHTML='<thead><tr><th>Campus</th><th>Batch</th><th>Semester</th><th>Previous sems pending</th><th>Students with previous pending</th><th>All students</th><th>Share of till-date pending</th></tr></thead><tbody>'+(prow.join('')||'<tr><td colspan="7" class="sub">Nothing to show.</td></tr>')+'</tbody>'+(PL.length?'<tfoot><tr class="hv-tot"><td>Total</td><td></td><td></td><td>'+N(PT.p)+'</td><td>'+PT.k.toLocaleString('en-IN')+'</td><td>'+PT.n.toLocaleString('en-IN')+'</td><td>'+(PT.t>0.5?(PT.p/PT.t*100).toFixed(1)+'%':'-')+'</td></tr></tfoot>':'');
+  var PV={p:PT.p,k:PT.k,n:PT.n,t:PT.t};
   var K=function(l,v,sub,cl){return'<div class="hk '+cl+'"><div class="l">'+l+'</div><div class="v">'+fmt(v)+'</div><div class="sb">'+sub+'</div></div>'};
   var BL='k-b',LB='k-l',GR='k-g',OR='k-o';
   var pcol=function(x){return x.pc>=85?GR:x.pc>=60?'k-a':'k-r'};
-  HVD={c:c,n:n,t:t};var cfg={c:['Current sem','due this semester'],n:['Next sem','next semester fee'],t:['Till date','fee due till today']}[HVT],X=HVD[HVT];
-  if($('hv_k'))$('hv_k').innerHTML=K(cfg[0]+' total',X.f,cfg[1],BL)+K(cfg[0]+' received',X.p,X.pc.toFixed(1)+'% of total',LB)+K(cfg[0]+' verified',X.v,'verified money',GR)+K(cfg[0]+' unverified',X.u,'not verified yet',OR)+K(cfg[0]+' PENDING',X.x,'not received',pcol(X));
-  ['c','n','t'].forEach(function(k){var w=$('hw_'+k),b=$('hvb_'+k);if(w)w.hidden=k!==HVT;if(b)b.className='btn'+(k===HVT?'':' g')})}
+  HVD={c:c,n:n,t:t,p:PV};var cfg={c:['Current sem','due this semester'],n:['Next sem','next semester fee'],t:['Till date','fee due till today'],p:['','']}[HVT],X=HVD[HVT];
+  if(HVT==='p'){if($('hv_k'))$('hv_k').innerHTML=K('Previous sems pending',PV.p,'older than the current semester',BL)+'<div class="hk k-l"><div class="l">Students with previous pending</div><div class="v">'+PV.k.toLocaleString('en-IN')+'</div><div class="sb">of '+PV.n.toLocaleString('en-IN')+' students</div></div>'+K('Share of till-date pending',PV.t>0.5?PV.p:0,PV.t>0.5?(PV.p/PV.t*100).toFixed(1)+'% of '+fmt(PV.t):'-',OR)}else if($('hv_k'))$('hv_k').innerHTML=K(cfg[0]+' total',X.f,cfg[1],BL)+K(cfg[0]+' received',X.p,X.pc.toFixed(1)+'% of total',LB)+K(cfg[0]+' verified',X.v,'verified money',GR)+K(cfg[0]+' unverified',X.u,'not verified yet',OR)+K(cfg[0]+' PENDING',X.x,'not received',pcol(X));
+  ['c','n','p','t'].forEach(function(k){var w=$('hw_'+k),b=$('hvb_'+k);if(w)w.hidden=k!==HVT;if(b)b.className='btn'+(k===HVT?'':' g')})}
 function drawH(){try{hvView(R)}catch(e){}}
 function expHV(){if(!HVR||!HVR.length){alert('No data');return}dl('harshit-view.csv',['Type','Campus','Batch','Semester','Total fee','Received (verified + unverified)','Verified','Unverified','Pending (not received)','Received %','Students'],HVR)}
 function cbTable2(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,f:0,v:0,u:0,e:0,x:0,pv:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.e+=num(r._ce);m.x+=num(r._cnr);m.pv+=num(r['Previous pending'])});
@@ -1041,10 +1046,8 @@ function cdRows(k,t){var D=cdDefs(t)[k];if(!D)return[];return FTD.filter(functio
 function topCards(t){var sum=function(k){var L=cdRows(k,t),o={a:0,p:{}};L.forEach(function(x){o.a+=x.a;o.p[x.r.pid]=1});o.n=Object.keys(o.p).length;return o},
   card=function(l,k,col,sub){var o=sum(k);return '<div class="c" onclick="cdOpen(\''+k+'\')" title="Click to see where this amount came from" style="cursor:pointer;border-left:4px solid '+col+(CDK===k?';box-shadow:0 0 0 2px '+col:'')+'"><div class="l">'+l+'</div><div class="v">'+fmt(o.a)+' <small>'+o.n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'},
   g=function(title,cs_){return '<div class="gh">'+title+'</div><div class="kk">'+cs_+'</div>'};
-  return g('TODAY · '+t+' <span class="mu" style="text-transform:none">(money paid today)</span>',card('Collected','td_c','#0891b2','paid today')+card('Verified','td_v','#16a34a','paid today, verified')+card('Unverified','td_u','#f97316','paid today, not verified yet'))
-   +g('VERIFIED TODAY <span class="mu" style="text-transform:none">(verified today, paid on any date)</span>',card('Verified today','vt','#16a34a','payment date can be earlier'))
-   +g('THIS MONTH · '+t.slice(0,7)+' <span class="mu" style="text-transform:none">(money paid this month)</span>',card('Collected','m_c','#0891b2','payment date in this month')+card('Verified','m_v','#16a34a','paid this month, verified')+card('Unverified','m_u','#f97316','paid this month, not verified yet'))
-   +g('VERIFIED THIS MONTH <span class="mu" style="text-transform:none">(verified this month, paid on any date)</span>',card('Verified this month','vm','#16a34a','payment date can be earlier'))}
+  return g('TODAY · '+t+' <span class="mu" style="text-transform:none">(money paid today)</span>',card('Collected','td_c','#0891b2','paid today')+card('Verified','td_v','#16a34a','paid today, verified')+card('Unverified','td_u','#f97316','paid today, not verified yet')+card('Verified today (any payment date)','vt','#16a34a','verified today, payment date can be earlier'))
+   +g('THIS MONTH · '+t.slice(0,7)+' <span class="mu" style="text-transform:none">(money paid this month)</span>',card('Collected','m_c','#0891b2','payment date in this month')+card('Verified','m_v','#16a34a','paid this month, verified')+card('Unverified','m_u','#f97316','paid this month, not verified yet')+card('Verified this month (any payment date)','vm','#16a34a','verified this month, payment date can be earlier'))}
 var CDD=null;
 function cdOpen(k){CDK=CDK===k?'':k;drawC();if(CDK){var e=$('c_dd');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;return}
