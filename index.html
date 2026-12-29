@@ -1051,7 +1051,9 @@ function cdDefs(t){var m0=t.slice(0,8)+'01',inM=function(d){return d>=m0&&d<=t};
     m_v:{n:'Collected this month - verified',f:function(r){return inM(r.d)},a:function(r){return r.v},vd:1},
     m_u:{n:'Collected this month - unverified',f:function(r){return inM(r.d)},a:function(r){return r.u},vd:0},
     vm:{n:'Verified this month (payment of any date, verified in '+t.slice(0,7)+')',f:function(r){return r.vd&&inM(r.vd)&&r.v>0},a:function(r){return r.v},vd:1}}}
-function cdRows(k,t){var D=cdDefs(t)[k];if(!D)return[];return FTD.filter(function(r){return inCB(r.c,r.b)&&D.f(r)}).map(function(r){return{r:r,a:D.a(r)}}).filter(function(x){return x.a>0})}
+function cdDef(k,t){var m=/^p([cvu]):(\d{4}-\d\d-\d\d):(\d{4}-\d\d-\d\d)$/.exec(k||'');if(m){var a=m[2],b=m[3],w={c:'Collected',v:'Collected - verified',u:'Collected - unverified'}[m[1]],f=function(r){return r.d>=a&&r.d<=b};
+    return{n:w+' ('+(a===b?a:a+' to '+b)+', payment date)',f:f,a:function(r){return m[1]==='c'?r.t:m[1]==='v'?r.v:r.u},vd:m[1]==='v'?1:0}}return cdDefs(t)[k]}
+function cdRows(k,t){var D=cdDef(k,t);if(!D)return[];return FTD.filter(function(r){return inCB(r.c,r.b)&&D.f(r)}).map(function(r){return{r:r,a:D.a(r)}}).filter(function(x){return x.a>0})}
 function topCards(t){var sum=function(k){var L=cdRows(k,t),o={a:0,p:{}};L.forEach(function(x){o.a+=x.a;o.p[x.r.pid]=1});o.n=Object.keys(o.p).length;return o},
   card=function(l,k,col,sub){var o=sum(k);return '<div class="c" onclick="cdOpen(\''+k+'\')" title="Click to see where this amount came from" style="cursor:pointer;border-left:4px solid '+col+(CDK===k?';box-shadow:0 0 0 2px '+col:'')+'"><div class="l">'+l+'</div><div class="v">'+fmt(o.a)+' <small>'+o.n.toLocaleString('en-IN')+' payments</small></div><div class="mu" style="font-size:11px;margin-top:2px">'+sub+'</div></div>'},
   g=function(title,cs_){return '<div class="gh">'+title+'</div><div class="kk">'+cs_+'</div>'};
@@ -1060,11 +1062,11 @@ function topCards(t){var sum=function(k){var L=cdRows(k,t),o={a:0,p:{}};L.forEac
 var CDD=null;
 function ctTab(i){[0,1,2].forEach(function(k){var p=$('cp_'+k),b=$('ct_'+k);if(p)p.hidden=k!==i;if(b)b.className='ctab'+(k===i?' on':'')})}
 function pbRange(k,t){var m0=t.slice(0,8)+'01';if(k==='today')return[t,t];if(k==='yest'){var y=addD(t,-1);return[y,y]}if(k==='7d')return[addD(t,-6),t];if(k==='mtd')return[m0,t];var lm=addD(m0,-1).slice(0,7);return[lm+'-01',monthEnd(lm)]}
-function pbPick(k){preset(k)}
+function pbPick(k){var t=today(),r=pbRange(k,t),key='pc:'+r[0]+':'+r[1],same=CDK===key;preset(k);CDK=same?'':key;drawC();if(CDK){var e=$('c_dd');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 function periodBoxes(t,a0,b0){var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})},base=FTD.filter(function(r){return inCB(r.c,r.b)}),
   sel='custom';['today','yest','7d','mtd','lm'].forEach(function(k){var r=pbRange(k,t);if(r[0]===a0&&r[1]===b0&&sel==='custom')sel=k});
   var box=function(k,title,sub,a,b,extra,inner){var L=base.filter(function(r){return r.d>=a&&r.d<=b}),o=agg(L),s=o.v+o.u,vp=s>0?o.v/s*100:0,cl=function(x,kk){return kk?' onclick="event.stopPropagation();cdOpen(\''+kk+'\')" title="Click to see where this amount came from" style="cursor:pointer"':''};
-    var dk=k==='today'?{c:'td_c',v:'td_v',u:'td_u'}:k==='mtd'?{c:'m_c',v:'m_v',u:'m_u'}:{};
+    var dk={c:'pc:'+a+':'+b,v:'pv:'+a+':'+b,u:'pu:'+a+':'+b};
     return '<div class="pb6'+(sel===k?' sel':'')+'" data-p="'+k+'"'+(k==='custom'?'':' onclick="pbPick(\''+k+'\')"')+'><div class="pt">'+title+'<span class="pd">'+sub+'</span></div>'+(inner||'')+'<div class="pbig" data-k="c"'+cl(0,dk.c)+'>'+fmt(o.t)+'</div><div class="ps">'+o.n.toLocaleString('en-IN')+' payments</div><div class="psp"><i class="pv" style="width:'+vp+'%"></i><i class="pu" style="width:'+(s>0?100-vp:0)+'%"></i></div><div class="pl2"><span class="gv" data-k="v"'+cl(0,dk.v)+'>Verified <b>'+fmt(o.v)+'</b></span><span class="gu" data-k="u"'+cl(0,dk.u)+'>Unverified <b>'+fmt(o.u)+'</b></span></div>'+(extra||'')+'</div>'},
   any=function(label,kk,k){var o=0;cdRows(kk,t).forEach(function(x){o+=x.a});return '<div class="pany" data-k="any" onclick="event.stopPropagation();cdOpen(\''+kk+'\')" title="Click to see where this amount came from"><span>'+label+'</span><b>'+fmt(o)+'</b></div>'};
   var m0=t.slice(0,8)+'01',lm=pbRange('lm',t),y=addD(t,-1),w7=addD(t,-6);
@@ -1073,7 +1075,7 @@ function periodBoxes(t,a0,b0){var DN=function(d){return new Date(d+'T00:00:00').
    +box('custom','Custom dates','',a0,b0,'','<div class="pcust"><input type="date" id="pb_a" value="'+esc(a0)+'" onchange="if(this.value&&$(\'pb_b\').value)setR(this.value,$(\'pb_b\').value)"><input type="date" id="pb_b" value="'+esc(b0)+'" onchange="if(this.value&&$(\'pb_a\').value)setR($(\'pb_a\').value,this.value)"></div>')+'</div>'}
 function cdOpen(k){CDK=CDK===k?'':k;drawC();if(CDK){var e=$('c_dd');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;return}
-  var t=today(),D=cdDefs(t)[CDK],L=cdRows(CDK,t),N=function(v){return Math.round(v).toLocaleString('en-IN')},M={},tot={a:0,app:0,oth:0,p:{}};
+  var t=today(),D=cdDef(CDK,t),L=cdRows(CDK,t),N=function(v){return Math.round(v).toLocaleString('en-IN')},M={},tot={a:0,app:0,oth:0,p:{}};
   L.forEach(function(x){var r=x.r,c=r.c||'-',bt=String(r.b==null||r.b===''?'-':r.b).trim(),k=c+'|'+bt,m=M[k]=M[k]||{c:c,b:bt,a:0,app:0,oth:0,p:{}};m.a+=x.a;m.p[r.pid]=1;tot.a+=x.a;tot.p[r.pid]=1;if(isApp(r.m)){m.app+=x.a;tot.app+=x.a}else{m.oth+=x.a;tot.oth+=x.a}});
   var RX={a:0,n:0};FTDALL.forEach(function(r){if(RJ[String(r.pid)]&&inCB(r.c,r.b)&&D.f(r)){var v=D.a(r);if(v>0){RX.a+=v;RX.n++}}});
   var ct={};Object.keys(M).forEach(function(k){ct[M[k].c]=(ct[M[k].c]||0)+M[k].a});
@@ -1104,7 +1106,7 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var td=agg(P0.filter(function(r){return r.d===t})),mt=agg(P0.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
       rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
   var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
-  $('c_k').innerHTML=periodBoxes(t,a0,b0)+'<div id="c_dd"></div>';
+  $('c_k').innerHTML='<div class="sub" style="margin:0 0 6px">Click a box to see which students and campuses the money came from (with CSV download).</div>'+periodBoxes(t,a0,b0)+'<div id="c_dd"></div>';
   cdDraw();
   /* chart */
   var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
