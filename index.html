@@ -290,6 +290,7 @@ table.l2 th,table.l2 td{text-align:left}
 <script>
 var R=[],MS={os:[],om:[],ov:[],oc:[],ob:[],op:[],sc:[],sb:[],sr:[],sh:[],fs:[],fc:[],fr:[],cc:[],cb:[]},F={Campus_Name:MS.oc,Batch:MS.ob,Program_Name:MS.op,Mode:MS.om};
 var num=function(v){var n=parseFloat(String(v==null?'':v).replace(/[₹,\s]/g,''));return isNaN(n)?0:n};
+var cnum=function(v){var n=Math.round(v),a=Math.abs(n),ex=n.toLocaleString('en-IN');return a>=1e7?'<span title="'+ex+'">'+(n/1e7).toFixed(2)+' Cr</span>':a>=1e5?'<span title="'+ex+'">'+(n/1e5).toFixed(2)+' L</span>':ex};
 var fmt=function(n){n=Math.round(n);return '₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' L':n.toLocaleString('en-IN'))};
 var $=function(i){return document.getElementById(i)};
 function sum(a,k){return a.reduce(function(s,r){return s+num(r[k])},0)}
@@ -418,7 +419,7 @@ document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.
   var d=id==='cp'?{c:c0,l:c0+' campus'}:id==='bt2'?{b:c0,l:'Batch '+c0}:id==='ln'?{m:c0,l:c0+' (payment mode)'}:{c:c0,b:c1,l:c0+' · Batch '+c1};
   if(DF&&DF.l===d.l){setDF(null);return}setDF(d)});
 /* per-student numbers for the CURRENT semester; re-run when the 'Next semester counts as current' box is toggled */
-function curCalc(r){var c=cs(r.Batch,r.Campus_Name);if(r._y||r['Sem1 Fee Pending']!==undefined){var pv=0;for(var k=1;k<c;k++)pv+=num(r['Sem'+k+' Fee Pending']);r['Previous pending']=pv}r._cp=num(r['Sem'+c+' Fee Paid']);r._ce=num(r['Sem'+c+' Fee Pending']);var n1=c<8?c+1:0;r._nf=n1?num(r['Sem'+n1+' Fee']):0;r._np=n1?num(r['Sem'+n1+' Fee Paid']):0;r._ne=n1?num(r['Sem'+n1+' Fee Pending']):0;r._cf=num(r['Sem'+c+' Fee'])>0?num(r['Sem'+c+' Fee']):r._cp+r._ce;r._nr=Math.max(0,num(r['Total Fee Till Date'])-(r._tv||0)-(r._tu||0));r._cv=num(r['Sem'+c+' Ver']);r._cu=num(r['Sem'+c+' Unv']);r._cnr=Math.max(0,r._cf-r._cv-r._cu);r._nv=n1?num(r['Sem'+n1+' Ver']):0;r._nu=n1?num(r['Sem'+n1+' Unv']):0;r._nnr=Math.max(0,r._nf-r._nv-r._nu);var pf=0,pv2=0,pu2=0;for(var k2=1;k2<c;k2++){var f2=num(r['Sem'+k2+' Fee']);pf+=f2>0?f2:num(r['Sem'+k2+' Fee Paid'])+num(r['Sem'+k2+' Fee Pending']);pv2+=num(r['Sem'+k2+' Ver']);pu2+=num(r['Sem'+k2+' Unv'])}r._pf=pf;r._pv=pv2;r._pu=pu2;r._pnr=Math.max(0,pf-pv2-pu2);r._pe=num(r['Previous pending'])}
+function curCalc(r){var c=cs(r.Batch,r.Campus_Name);if(r._y||r['Sem1 Fee Pending']!==undefined){var pv=0;for(var k=1;k<c;k++)pv+=num(r['Sem'+k+' Fee Pending']);r['Previous pending']=pv}r._cp=num(r['Sem'+c+' Fee Paid']);r._ce=num(r['Sem'+c+' Fee Pending']);var n1=c<8?c+1:0;r._nf=n1?num(r['Sem'+n1+' Fee']):0;r._np=n1?num(r['Sem'+n1+' Fee Paid']):0;r._ne=n1?num(r['Sem'+n1+' Fee Pending']):0;r._cf=num(r['Sem'+c+' Fee'])>0?num(r['Sem'+c+' Fee']):r._cp+r._ce;r._nr=Math.max(0,num(r['Total Fee Till Date'])-(r._tv||0)-(r._tu||0));r._cv=num(r['Sem'+c+' Ver']);r._cu=num(r['Sem'+c+' Unv']);r._cnr=Math.max(0,r._cf-r._cv-r._cu);r._nv=n1?num(r['Sem'+n1+' Ver']):0;r._nu=n1?num(r['Sem'+n1+' Unv']):0;r._nnr=Math.max(0,r._nf-r._nv-r._nu);var pf=0,pv2=0,pu2=0;for(var k2=1;k2<c;k2++){var v3=num(r['Sem'+k2+' Ver']);pf+=num(r['Sem'+k2+' Fee Pending'])+v3;pv2+=v3;pu2+=num(r['Sem'+k2+' Unv'])}r._pf=pf;r._pv=pv2;r._pu=pu2;r._pnr=Math.max(0,pf-pv2-pu2);r._pe=num(r['Previous pending'])}
 var CSH=0; /* 1 = the NEXT semester counts as the current one (fee for it is already being collected) */
 var CSHC={};/* no campus-specific semester shift any more: 2023=Sem 7, 2024=Sem 5, 2025=Sem 3, 2026=Sem 1 for every campus (SAGE / SAGESELECT too) */
 function dueX(x,td,c,b){/* is this installment counted as due 'till date'? normal: deadline passed. SAGE / SAGESELECT: also every installment of a semester up to their (shifted) current sem */
@@ -472,9 +473,9 @@ function maybeDump(rows,asOf){
     o['Previous pending']=pv;return o})}
 function ovHead(a){var e=$('ov_h');if(!e)return;var d=sum(a,'Total Fee Till Date'),v=sum(a,'_tv'),u=sum(a,'_tu'),x=sum(a,'_nr'),pv=sum(a,'Previous pending'),nc=Object.keys(group(a,'Campus_Name')).length,pc=d>0?(v+u)/d*100:0,
   H=function(l,val,s,c){return'<div class="hd '+(c||'')+'"><div class="l">'+l+'</div><div class="v">'+val+'</div><div class="s">'+s+'</div></div>'};
-  e.innerHTML=H('Fee due till today',fmt(d),nc+' campuses &middot; '+a.length.toLocaleString('en-IN')+' students')+H('Received',fmt(v+u),pc.toFixed(0)+'% &middot; verified '+fmt(v)+' + unverified '+fmt(u),'grn')+H('Not received',fmt(x),(d>0?(100-pc).toFixed(0):'0')+'% of due','red')+H('Previous sems still pending',fmt(pv),'includes unverified '+fmt(sum(a,'_pu'))+' (see Previous semesters below)')}
+  e.innerHTML=H('Fee due till today',fmt(d),nc+' campuses &middot; '+a.length.toLocaleString('en-IN')+' students')+H('Received',fmt(v+u),pc.toFixed(0)+'% &middot; verified '+fmt(v)+' + unverified '+fmt(u),'grn')+H('Not received',fmt(x),(d>0?(100-pc).toFixed(0):'0')+'% of due','red')+H('Previous sems still pending',fmt(pv),'of which unverified '+fmt(sum(a,'_pu'))+' &middot; not received '+fmt(sum(a,'_pnr')))}
 function cbTable(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,d:0,p:0,q:0,x:0,v:0,u:0};m.n++;m.x+=num(r._nr);m.v+=num(r._tv);m.u+=num(r._tu);m.d+=num(r['Total Fee Till Date']);m.p+=num(r['Total Fee Paid Till Date']);m.q+=num(r['Total Fee Pending Till Date'])});
-  var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return y.x-x.x||x.c.localeCompare(y.c)||String(x.b).localeCompare(String(y.b))}),T={n:0,d:0,r:0,x:0,v:0,u:0},N=function(v){return Math.round(v).toLocaleString('en-IN')},D=function(v){return v>0.5?N(v):'<span class="z">&ndash;</span>'};
+  var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return y.x-x.x||x.c.localeCompare(y.c)||String(x.b).localeCompare(String(y.b))}),T={n:0,d:0,r:0,x:0,v:0,u:0},N=cnum,D=function(v){return v>0.5?N(v):'<span class="z">&ndash;</span>'};
   var pc=function(r,d){var v=d>0?r/d*100:100;return '<span class="pl '+(v>=85?'pgc':v>=60?'pa':'pr')+'">'+v.toFixed(1)+'%</span>'};
   var rows=L.map(function(m){var r=m.v+m.u;T.n+=m.n;T.d+=m.d;T.r+=r;T.x+=m.x;T.v+=m.v;T.u+=m.u;return[esc(m.c),esc(m.b),m.n,D(m.d),D(r),D(m.v),D(m.u),D(m.x),pc(r,m.d)]});
   tbl('cb',['Campus','Batch','Students','Due','Received','Verified','Unverified','Not received','Received %'],rows,['Total','',T.n,N(T.d),N(T.r),N(T.v),N(T.u),N(T.x),pc(T.r,T.d)]);
@@ -488,7 +489,7 @@ function sdCard(l,v,k,m){var on=SDK&&SDK.k===k&&SDK.m===m;return '<div class="c"
 function sdOpen(k,m){SDK=SDK&&SDK.k===k&&SDK.m===m?null:{k:k,m:m};draw()}
 var SDR=null;
 function sdDraw(a){['cur','nxt','prv','til'].forEach(function(k){var e=$('sd_'+k);if(e)e.innerHTML=''});if(!SDK)return;var e=$('sd_'+SDK.k);if(!e)return;
-  var F={cur:{f:'_cf',v:'_cv',u:'_cu',x:'_cnr'},nxt:{f:'_nf',v:'_nv',u:'_nu',x:'_nnr'},prv:{f:'_pf',v:'_pv',u:'_pu',x:'_pnr'},til:{f:'Total Fee Till Date',v:'_tv',u:'_tu',x:'_nr'}}[SDK.k],sl=function(s){return s?'Sem '+s:(SDK.k==='prv'?'Previous sems':'Till date')},N=function(v){return Math.round(v).toLocaleString('en-IN')},M={};
+  var F={cur:{f:'_cf',v:'_cv',u:'_cu',x:'_cnr'},nxt:{f:'_nf',v:'_nv',u:'_nu',x:'_nnr'},prv:{f:'_pf',v:'_pv',u:'_pu',x:'_pnr'},til:{f:'Total Fee Till Date',v:'_tv',u:'_tu',x:'_nr'}}[SDK.k],sl=function(s){return s?'Sem '+s:(SDK.k==='prv'?'Previous sems':'Till date')},N=cnum,M={};
   a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim();if(!/^\d{4}$/.test(b))return;var cu=cs(b,c),sm=SDK.k==='cur'?cu:SDK.k==='nxt'?cu+1:0;if(sm>8)return;var k=c+'|'+b,m=M[k]=M[k]||{c:c,b:b,s:sm,n:0,f:0,v:0,u:0,x:0};m.n++;m.f+=num(r[F.f]);m.v+=num(r[F.v]);m.u+=num(r[F.u]);m.x+=num(r[F.x])});
   var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),T={n:0,f:0,v:0,u:0,x:0},
     nm={f:'Total',p:'Received (verified + unverified)',v:'Verified',u:'Unverified',x:'NOT RECEIVED (pending)'}[SDK.m],hl=function(m,x){return SDK.m===m?'<b>'+x+'</b>':x};
@@ -501,7 +502,7 @@ function sdDraw(a){['cur','nxt','prv','til'].forEach(function(k){var e=$('sd_'+k
 function sdCsv(){if(!SDR||!SDR.rows.length){alert('No data');return}dl(SDR.name,SDR.head,SDR.rows)}
 var HVR=null,HVT='c',HVD=null;
 function hvTab(k){HVT=k;drawH()}
-function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN')},cur={},nxt={},til={},ex=[];
+function hvView(a){var N=cnum,cur={},nxt={},til={},ex=[];
   a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b;if(!/^\d{4}$/.test(b))return;var s=cs(b,c);
     var tt=til[k]=til[k]||{c:c,b:b,s:'Till date',n:0,f:0,v:0,u:0,x:0};tt.n++;tt.f+=num(r['Total Fee Till Date']);tt.v+=num(r._tv);tt.u+=num(r._tu);tt.x+=num(r._nr);
     var m=cur[k]=cur[k]||{c:c,b:b,s:s,n:0,f:0,v:0,u:0,x:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.x+=num(r._cnr);
@@ -529,7 +530,7 @@ function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN'
 function drawH(){try{hvView(R)}catch(e){}}
 function expHV(){if(!HVR||!HVR.length){alert('No data');return}dl('harshit-view.csv',['Type','Campus','Batch','Semester','Total fee','Received (verified + unverified)','Verified','Unverified','Pending (not received)','Received %','Students'],HVR)}
 function cbTable2(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,f:0,v:0,u:0,e:0,x:0,pv:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.e+=num(r._ce);m.x+=num(r._cnr);m.pv+=num(r['Previous pending'])});
-  var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c.localeCompare(y.c)||String(x.b).localeCompare(String(y.b))}),T={n:0,f:0,v:0,u:0,e:0,x:0,pv:0},N=function(v){return Math.round(v).toLocaleString('en-IN')};
+  var L=Object.keys(M).map(function(k){return M[k]}).sort(function(x,y){return x.c.localeCompare(y.c)||String(x.b).localeCompare(String(y.b))}),T={n:0,f:0,v:0,u:0,e:0,x:0,pv:0},N=cnum;
   var pc=function(q,d){var v=d?q/d*100:0,c=v<5?'#15803d':v<20?'#b45309':'#b91c1c';return '<span style="color:'+c+';font-weight:700">'+v.toFixed(2)+'%</span>'};
   var rows=L.map(function(m){T.n+=m.n;T.f+=m.f;T.v+=m.v;T.u+=m.u;T.e+=m.e;T.x+=m.x;T.pv+=m.pv;return[m.c,m.b,'Sem '+cs(m.b,m.c),m.n,N(m.f),N(m.v+m.u),N(m.v),N(m.u),N(m.e),N(m.x),N(m.pv),pc(m.x,m.f)]});
   tbl('cb2',['Campus','Batch','Current sem','Total active students','Current sem fee','Received (verified + unverified)','Verified','Unverified','Pending (as on dashboard)','NOT RECEIVED (fee \u2212 verified \u2212 unverified)','Previous sem pending','Not received %'],rows,['Total','','',T.n,N(T.f),N(T.v+T.u),N(T.v),N(T.u),N(T.e),N(T.x),N(T.pv),pc(T.x,T.f)])}
