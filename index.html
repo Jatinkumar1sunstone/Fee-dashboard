@@ -175,6 +175,18 @@ table.l2 th,table.l2 td{text-align:left}
 #cb td:nth-child(2),#cb th:nth-child(2){text-align:left}
 #c_k .kk{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .hvt tr.dim td{opacity:.55}.hvt .z{color:#b6bfcf}
+
+/* collections period boxes */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+.pb6{background:#fff;border:1px solid #dfe6f2;border-top:4px solid #93c5fd;border-radius:12px;padding:10px 14px;cursor:pointer}.pb6:hover{box-shadow:0 4px 14px rgba(30,58,138,.12)}.pb6.sel{border-color:#1e3a8a;box-shadow:0 0 0 2px #1e3a8a}
+.pb6[data-p=mtd],.pb6[data-p=lm]{border-top-color:#1e3a8a}.pb6[data-p=custom]{border-top-color:#c7d2e8;cursor:default}
+.pt{font-size:11px;color:#5a6a88;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.pd{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px;color:#8a97b0}
+.pbig{font-size:25px;font-weight:800;margin:2px 0 0;color:#17306e}.ps{font-size:11px;color:#7a879f}
+.psp{display:flex;height:7px;border-radius:9px;overflow:hidden;margin:7px 0 5px;background:#eef2f8}.psp i{display:block}.pv{background:#10b981}.pu{background:#fcd34d}
+.pl2{display:flex;justify-content:space-between;font-size:11px}.pl2 b{font-size:13px}.gv{color:#0f7a56}.gu{color:#a16207}
+.pany{margin-top:7px;padding-top:6px;border-top:1px dashed #dfe6f2;font-size:11px;color:#5a6a88;display:flex;justify-content:space-between;cursor:pointer}.pany b{color:#0f7a56;font-size:12px}
+.pcust{display:flex;gap:6px;margin:3px 0}.pcust input{padding:4px 6px;font-size:12px}
+.ctabs{display:flex;gap:4px;margin:0 0 8px}.ctab{border:0;background:none;color:#4b5b7a;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13px}.ctab.on{background:#1e3a8a;color:#fff}
 </style></head><body class="locked">
 <div id="ld"><div class="spin"></div><div class="pbar"><i id="ldb"></i></div><div class="pt" id="ldp">0%</div><div class="pm" id="ldm">Loading...</div></div>
 <div id="lg"><div class="box"><h2>Fees Dashboard</h2><div class="sub">Sign in with your email and password</div>
@@ -248,27 +260,24 @@ table.l2 th,table.l2 td{text-align:left}
 <div class="hv-leg"><span class="hv-g">&#9632;</span> 85% or more received &nbsp; <span class="hv-a">&#9632;</span> 60 to 85% &nbsp; <span class="hv-r">&#9632;</span> below 60%</div></div></div>
 <div id="pg4" hidden>
 <div class="sub" id="c_note" style="margin-bottom:8px"></div>
-<div id="c_k"></div>
-<div class="fl" style="align-items:center">
-<button class="btn g" onclick="preset('today')">Today</button><button class="btn g" onclick="preset('yest')">Yesterday</button><button class="btn g" onclick="preset('7d')">Last 7 days</button><button class="btn g" onclick="preset('mtd')">This month</button><button class="btn g" onclick="preset('lm')">Last month</button>
-<span class="sub">Month:</span><input type="month" id="c_m" onchange="setMonth(this.value)">
-<span class="sub">From</span><input type="date" id="c_a" onchange="drawC()"><span class="sub">to</span><input type="date" id="c_b" onchange="drawC()">
-<span id="c_c"></span><span id="c_bt"></span>
+<div class="fl" style="align-items:center"><span id="c_c"></span><span id="c_bt"></span>
 <span class="sub">Date basis:</span><select id="c_s" onchange="drawC()"><option value="p">Payment date</option><option value="v">Verification date (verified amount only)</option></select>
-<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_v" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#16a34a">Verified</b></label>
-<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_u" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#f97316">Unverified</b></label>
-<button class="btn" onclick="expC()">Download CSV</button></div>
+<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_v" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#0f9d6b">Verified</b></label>
+<label class="sub" style="cursor:pointer"><input type="checkbox" id="c_u" checked onchange="drawC()" style="vertical-align:middle"> <b style="color:#b7791f">Unverified</b></label>
+<input type="date" id="c_a" hidden><input type="date" id="c_b" hidden><input type="month" id="c_m" hidden><span style="margin-left:auto"><button class="btn" onclick="expC()">Download CSV</button></span></div>
+<div id="c_k"></div>
 <div class="c" style="margin-bottom:12px"><h3>Daily collection</h3><div class="lg" id="c_lg"></div><div id="c_g"></div></div>
-<div class="g2"><div class="c"><h3>Day-wise collection</h3><div class="tw" style="max-height:440px;overflow:auto"><table id="c_t" style="min-width:420px"></table></div></div>
-<div class="c"><h3>Campus &times; Batch collection (selected range)</h3><div class="tw"><table id="c_cm" style="min-width:520px"></table></div></div></div>
-<details class="more" style="margin-top:12px"><summary>Targets and achievement (Campus &times; Batch report, target till due date)</summary><div class="mb"><div class="c" style="margin-top:12px"><h3>Campus &times; Batch report <span class="sub" style="font-weight:400">(daily target)</span></h3>
+<div class="ctabs"><button class="ctab on" id="ct_1" onclick="ctTab(1)">Campus &times; Batch</button><button class="ctab" id="ct_0" onclick="ctTab(0)">Day-wise</button><button class="ctab" id="ct_2" onclick="ctTab(2)">Targets</button></div>
+<div id="cp_0" hidden><div class="c"><h3>Day-wise collection</h3><div class="tw" style="max-height:440px;overflow:auto"><table id="c_t" style="min-width:420px"></table></div></div></div>
+<div id="cp_1"><div class="c"><h3>Campus &times; Batch collection (selected period)</h3><div class="tw"><table id="c_cm" style="min-width:520px"></table></div></div></div>
+<div id="cp_2" hidden><div class="c" style="margin-top:12px"><h3>Campus &times; Batch report <span class="sub" style="font-weight:400">(daily target)</span></h3>
 <div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Period:</span><select id="r_p" onchange="drawR()"><option value="t">Today</option><option value="y">Yesterday</option><option value="m">This month (MTD)</option><option value="r">Selected range (From / to dates above)</option></select><label class="sub" style="cursor:pointer"><input type="checkbox" id="r_h" onchange="drawR()" style="vertical-align:middle"> Hide rows with no activity in this period</label><span id="r_tw" hidden class="sub" style="white-space:nowrap">Monthly target due by <input type="date" id="r_td"></span><button class="btn" id="r_sv" onclick="saveTg()" hidden style="background:#16a34a">Save targets</button><button class="btn" onclick="expR()">Download CSV</button><button class="btn g" onclick="expRL()">Download payment list CSV</button></div>
 <div class="sub" id="r_note" style="margin-bottom:8px"></div>
 <div class="tw"><table id="r_t" style="min-width:760px"></table></div></div>
 <div class="c" style="margin-top:12px"><h3>Target till due date <span class="sub" style="font-weight:400">(set once by Harshit / Nawal / Jatin, then it tracks collections against it)</span></h3>
 <div class="fl" style="align-items:center;margin-bottom:6px"><span class="sub">Target from</span><input type="date" id="p_a" onchange="this.dataset.u=1;drawP()"><span class="sub">till</span><input type="date" id="p_b" onchange="this.dataset.u=1;drawP()"><label class="sub" style="cursor:pointer"><input type="checkbox" id="p_h" onchange="drawP()" style="vertical-align:middle"> Hide rows with no target</label><button class="btn" id="p_sv" onclick="saveTgP()" hidden style="background:#16a34a">Save targets</button><button class="btn g" id="p_tg" onclick="PSPL=!PSPL;drawP()">Show details (breakdown, Alta app / other modes)</button><button class="btn" onclick="expP()">Download CSV</button></div>
 <div class="sub" id="p_note" style="margin-bottom:8px"></div>
-<div class="tw"><table id="p_t" style="min-width:760px"></table></div></div></div></details>
+<div class="tw"><table id="p_t" style="min-width:760px"></table></div></div></div>
 </div>
 <div id="md"><div class="box"><h3 id="m_t" style="margin-bottom:4px"></h3><div class="sub" id="m_i" style="margin-bottom:10px"></div><div id="m_b" style="margin-bottom:12px;max-height:230px;overflow:auto"></div>
 <div class="sub" style="font-weight:700;color:var(--tx)">Add a new disposition</div><div id="m_f" class="sub" style="margin:4px 0 2px"></div><select id="m_r"><option value="">Select reason</option><option>Promised to pay (gave a date)</option><option>Loan in process</option><option>Discussed with parents</option><option>Waiting for scholarship / refund</option><option>Not picking up calls</option><option>Refused to pay fees</option><option>Financial problem</option><option>Other</option></select>
@@ -1017,7 +1026,7 @@ function preset(k){var t=today(),m=t.slice(0,7);
 function isApp(m){return /cashfree|easebuzz|ease\s*buzz/i.test(String(m==null?'':m))}
 function agg(L){var o={v:0,u:0,t:0,p:{},a:0,x:0,pa:{},px:{}};L.forEach(function(r){o.v+=r.v;o.u+=r.u;o.t+=r.t;o.p[r.pid]=1;if(isApp(r.m)){o.a+=r.t;o.pa[r.pid]=1}else{o.x+=r.t;o.px[r.pid]=1}});o.n=Object.keys(o.p).length;o.na=Object.keys(o.pa).length;o.nx=Object.keys(o.px).length;return o}
 function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log(v)/Math.LN10)),n=v/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
-function lineChart(days,series){var W=960,H=300,ml=74,mr=16,mt=14,mb=40,n=days.length,st=series.filter(function(s){return s.n!=='Total'});if(!st.length)st=series;
+function lineChart(days,series){var W=1300,H=250,ml=74,mr=16,mt=14,mb=40,n=days.length,st=series.filter(function(s){return s.n!=='Total'});if(!st.length)st=series;
   var tot=days.map(function(d,i){return st.reduce(function(s,x){return s+x.vals[i]},0)});if(!tot.some(function(v){return v>0}))return '<div class="empty"><b>No collections in this date range</b>Pick another range or campus above.</div>';var mx=niceMax(Math.max.apply(null,tot.concat([0]))),iw=(W-ml-mr)/Math.max(1,n),bw=Math.max(2,Math.min(46,iw*.7)),
   X=function(i){return ml+iw*(i+.5)},Y=function(v){return mt+(1-v/mx)*(H-mt-mb)},o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" font-family="inherit">';
   for(var k=0;k<=4;k++){var v=mx*k/4,y=Y(v);o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="#e3e9f2"/><text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#6b7a99">'+fmt(v)+'</text>'}
@@ -1049,6 +1058,19 @@ function topCards(t){var sum=function(k){var L=cdRows(k,t),o={a:0,p:{}};L.forEac
   return g('TODAY · '+t+' <span class="mu" style="text-transform:none">(money paid today)</span>',card('Collected','td_c','#0891b2','paid today')+card('Verified','td_v','#16a34a','paid today, verified')+card('Unverified','td_u','#f97316','paid today, not verified yet')+card('Verified today (any payment date)','vt','#16a34a','verified today, payment date can be earlier'))
    +g('THIS MONTH · '+t.slice(0,7)+' <span class="mu" style="text-transform:none">(money paid this month)</span>',card('Collected','m_c','#0891b2','payment date in this month')+card('Verified','m_v','#16a34a','paid this month, verified')+card('Unverified','m_u','#f97316','paid this month, not verified yet')+card('Verified this month (any payment date)','vm','#16a34a','verified this month, payment date can be earlier'))}
 var CDD=null;
+function ctTab(i){[0,1,2].forEach(function(k){var p=$('cp_'+k),b=$('ct_'+k);if(p)p.hidden=k!==i;if(b)b.className='ctab'+(k===i?' on':'')})}
+function pbRange(k,t){var m0=t.slice(0,8)+'01';if(k==='today')return[t,t];if(k==='yest'){var y=addD(t,-1);return[y,y]}if(k==='7d')return[addD(t,-6),t];if(k==='mtd')return[m0,t];var lm=addD(m0,-1).slice(0,7);return[lm+'-01',monthEnd(lm)]}
+function pbPick(k){preset(k)}
+function periodBoxes(t,a0,b0){var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})},base=FTD.filter(function(r){return inCB(r.c,r.b)}),
+  sel='custom';['today','yest','7d','mtd','lm'].forEach(function(k){var r=pbRange(k,t);if(r[0]===a0&&r[1]===b0&&sel==='custom')sel=k});
+  var box=function(k,title,sub,a,b,extra,inner){var L=base.filter(function(r){return r.d>=a&&r.d<=b}),o=agg(L),s=o.v+o.u,vp=s>0?o.v/s*100:0,cl=function(x,kk){return kk?' onclick="event.stopPropagation();cdOpen(\''+kk+'\')" title="Click to see where this amount came from" style="cursor:pointer"':''};
+    var dk=k==='today'?{c:'td_c',v:'td_v',u:'td_u'}:k==='mtd'?{c:'m_c',v:'m_v',u:'m_u'}:{};
+    return '<div class="pb6'+(sel===k?' sel':'')+'" data-p="'+k+'"'+(k==='custom'?'':' onclick="pbPick(\''+k+'\')"')+'><div class="pt">'+title+'<span class="pd">'+sub+'</span></div>'+(inner||'')+'<div class="pbig" data-k="c"'+cl(0,dk.c)+'>'+fmt(o.t)+'</div><div class="ps">'+o.n.toLocaleString('en-IN')+' payments</div><div class="psp"><i class="pv" style="width:'+vp+'%"></i><i class="pu" style="width:'+(s>0?100-vp:0)+'%"></i></div><div class="pl2"><span class="gv" data-k="v"'+cl(0,dk.v)+'>Verified <b>'+fmt(o.v)+'</b></span><span class="gu" data-k="u"'+cl(0,dk.u)+'>Unverified <b>'+fmt(o.u)+'</b></span></div>'+(extra||'')+'</div>'},
+  any=function(label,kk,k){var o=0;cdRows(kk,t).forEach(function(x){o+=x.a});return '<div class="pany" data-k="any" onclick="event.stopPropagation();cdOpen(\''+kk+'\')" title="Click to see where this amount came from"><span>'+label+'</span><b>'+fmt(o)+'</b></div>'};
+  var m0=t.slice(0,8)+'01',lm=pbRange('lm',t),y=addD(t,-1),w7=addD(t,-6);
+  return '<div class="pgrid">'+box('today','Today',DN(t),t,t,any('Verified today (any payment date)','vt'))+box('yest','Yesterday',DN(y),y,y)+box('7d','Last 7 days',DN(w7)+' to '+DN(t),w7,t)
+   +box('mtd','This month',t.slice(0,7),m0,t,any('Verified this month (any payment date)','vm'))+box('lm','Last month',lm[0].slice(0,7),lm[0],lm[1])
+   +box('custom','Custom dates','',a0,b0,'','<div class="pcust"><input type="date" id="pb_a" value="'+esc(a0)+'" onchange="if(this.value&&$(\'pb_b\').value)setR(this.value,$(\'pb_b\').value)"><input type="date" id="pb_b" value="'+esc(b0)+'" onchange="if(this.value&&$(\'pb_a\').value)setR($(\'pb_a\').value,this.value)"></div>')+'</div>'}
 function cdOpen(k){CDK=CDK===k?'':k;drawC();if(CDK){var e=$('c_dd');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 function cdDraw(){var e=$('c_dd');if(!e)return;if(!CDK){e.innerHTML='';CDD=null;return}
   var t=today(),D=cdDefs(t)[CDK],L=cdRows(CDK,t),N=function(v){return Math.round(v).toLocaleString('en-IN')},M={},tot={a:0,app:0,oth:0,p:{}};
@@ -1082,14 +1104,14 @@ function drawC(){var t=today();if(!$('c_a').value){$('c_a').value=t.slice(0,8)+'
   var td=agg(P0.filter(function(r){return r.d===t})),mt=agg(P0.filter(function(r){return r.d>=t.slice(0,8)+'01'&&r.d<=t})),
       rg=base.filter(function(r){return r.d>=a0&&r.d<=b0}),rgs=agg(rg.filter(function(r){return 1}));
   var sel=function(r){return(cv?r.v:0)+(cu?r.u:0)},rs=rg.reduce(function(s,r){return s+sel(r)},0),nd=Math.max(1,Math.round((new Date(b0)-new Date(a0))/864e5)+1);
-  $('c_k').innerHTML=topCards(t)+'<div id="c_dd"></div>'+'<div class="gh">Selected range · '+esc(a0)+' to '+esc(b0)+(vb?' <span class="mu" style="text-transform:none">(by verification date, verified amount only)</span>':'')+'</div><div class="kk">'+kc('Verified',fmt(rgs.v))+kc('Unverified',fmt(rgs.u))+kc('Total collected',fmt(rgs.t))+kc('Selected total (checked boxes)',fmt(rs))+kc('Average per day',fmt(rs/nd))+'</div>';
+  $('c_k').innerHTML=periodBoxes(t,a0,b0)+'<div id="c_dd"></div>';
   cdDraw();
   /* chart */
   var days=[];if(a0&&b0&&a0<=b0)for(var d=a0,g=0;d<=b0&&g<400;d=addD(d,1),g++)days.push(d);
   var by={};rg.forEach(function(r){var m=by[r.d]=by[r.d]||{v:0,u:0,p:{}};m.v+=r.v;m.u+=r.u;m.p[r.pid]=1});
-  var S=[];if(cv)S.push({n:'Verified',c:'#3f9a64',vals:days.map(function(d){return by[d]?by[d].v:0})});if(cu)S.push({n:'Unverified',c:'#d4912a',vals:days.map(function(d){return by[d]?by[d].u:0})});
+  var S=[];if(cv)S.push({n:'Verified',c:'#10b981',vals:days.map(function(d){return by[d]?by[d].v:0})});if(cu)S.push({n:'Unverified',c:'#fcd34d',vals:days.map(function(d){return by[d]?by[d].u:0})});
   if(cv&&cu)S.push({n:'Total',c:'#0b1f4b',vals:days.map(function(d){return by[d]?by[d].v+by[d].u:0})});
-  $('c_lg').innerHTML=S.map(function(s){return '<b style="background:'+s.c+'"></b>'+s.n}).join('');
+  $('c_lg').innerHTML=S.filter(function(s){return s.n!=='Total'}).map(function(s){return '<b style="background:'+s.c+'"></b>'+s.n}).join('');
   $('c_g').innerHTML=!days.length?'<div class="sub">Pick a valid date range.</div>':!S.length?'<div class="sub">Tick Verified and/or Unverified.</div>':lineChart(days,S);
   /* day table + csv */
   var DN=function(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'})},head=['Date','Day'].concat(cv?['Verified']:[],cu?['Unverified']:[],['Total','Payments']);
