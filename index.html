@@ -219,6 +219,7 @@ table[id]:not(.hvt) tbody tr:last-child td{background:#dce8f8!important;color:#1
 <div id="hv_k"></div>
 <div class="hv-h hv-cur">Current semester</div><div class="tw"><table id="hv_c" class="hvt"></table></div>
 <div class="hv-h hv-nxt">Next semester</div><div class="tw"><table id="hv_n" class="hvt"></table></div>
+<div class="hv-h hv-nxt">Pending till date (all fees due up to today)</div><div class="tw"><table id="hv_t" class="hvt"></table></div>
 <div class="hv-leg"><span class="hv-g">&#9632;</span> 85% or more received &nbsp; <span class="hv-a">&#9632;</span> 60 to 85% &nbsp; <span class="hv-r">&#9632;</span> below 60%</div></div></div>
 <div id="pg4" hidden>
 <div class="sub" id="c_note" style="margin-bottom:8px"></div>
@@ -459,24 +460,26 @@ function sdDraw(a){['cur','nxt'].forEach(function(k){var e=$('sd_'+k);if(e)e.inn
   if(!L.length)$('sd_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>'}
 function sdCsv(){if(!SDR||!SDR.rows.length){alert('No data');return}dl(SDR.name,SDR.head,SDR.rows)}
 var HVR=null;
-function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN')},cur={},nxt={},ex=[];
+function hvView(a){var N=function(v){return Math.round(v).toLocaleString('en-IN')},cur={},nxt={},til={},ex=[];
   a.forEach(function(r){var c=r.Campus_Name||'-',b=String(r.Batch==null||r.Batch===''?'-':r.Batch).trim(),k=c+'|'+b;if(!/^\d{4}$/.test(b))return;var s=cs(b,c);
+    var tt=til[k]=til[k]||{c:c,b:b,s:'Till date',n:0,f:0,v:0,u:0,x:0};tt.n++;tt.f+=num(r['Total Fee Till Date']);tt.v+=num(r._tv);tt.u+=num(r._tu);tt.x+=num(r._nr);
     var m=cur[k]=cur[k]||{c:c,b:b,s:s,n:0,f:0,v:0,u:0,x:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.x+=num(r._cnr);
     var q=nxt[k]=nxt[k]||{c:c,b:b,s:Math.min(8,s+1),n:0,f:0,v:0,u:0,x:0,none:s>=8};q.n++;q.f+=num(r._nf);q.v+=num(r._nv);q.u+=num(r._nu);q.x+=num(r._nnr)});
   var cls=function(f,p){var q=f>0?p/f*100:100;return q>=85?'pg':q>=60?'pa':'pr'};
   var kpi=[];
-  var one=function(id,M,label,g1,g2){var L=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!m.none}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),T={n:0,f:0,v:0,u:0,x:0};
-    var rows=L.map(function(m){T.n+=m.n;T.f+=m.f;T.v+=m.v;T.u+=m.u;T.x+=m.x;var p=m.v+m.u,pc=m.f>0?p/m.f*100:100;ex.push([label,m.c,m.b,'Sem '+m.s,Math.round(m.f),Math.round(p),Math.round(m.v),Math.round(m.u),Math.round(m.x),Math.round(pc*10)/10,m.n]);
-      return'<tr><td><b>'+esc(m.c)+'</b></td><td>'+esc(m.b)+'</td><td>Sem '+m.s+'</td><td class="c-tot">'+N(m.f)+'</td><td class="c-rec">'+N(p)+'</td><td class="c-ver">'+N(m.v)+'</td><td class="c-unv">'+N(m.u)+'</td><td class="'+cls(m.f,p)+'">'+N(m.x)+'</td><td class="'+cls(m.f,p)+'">'+pc.toFixed(1)+'%</td><td>'+m.n.toLocaleString('en-IN')+'</td></tr>'}),
+  var one=function(id,M,label,g1,g2){var L=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!m.none&&(m.s!=='Till date'||m.f>0)}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0}),T={n:0,f:0,v:0,u:0,x:0};
+    var rows=L.map(function(m){T.n+=m.n;T.f+=m.f;T.v+=m.v;T.u+=m.u;T.x+=m.x;var p=m.v+m.u,pc=m.f>0?p/m.f*100:100;ex.push([label,m.c,m.b,typeof m.s==='number'?'Sem '+m.s:m.s,Math.round(m.f),Math.round(p),Math.round(m.v),Math.round(m.u),Math.round(m.x),Math.round(pc*10)/10,m.n]);
+      return'<tr><td><b>'+esc(m.c)+'</b></td><td>'+esc(m.b)+'</td><td>'+(typeof m.s==='number'?'Sem '+m.s:esc(m.s))+'</td><td class="c-tot">'+N(m.f)+'</td><td class="c-rec">'+N(p)+'</td><td class="c-ver">'+N(m.v)+'</td><td class="c-unv">'+N(m.u)+'</td><td class="'+cls(m.f,p)+'">'+N(m.x)+'</td><td class="'+cls(m.f,p)+'">'+pc.toFixed(1)+'%</td><td>'+m.n.toLocaleString('en-IN')+'</td></tr>'}),
       tp=T.v+T.u,tpc=T.f>0?tp/T.f*100:100;
     $(id).innerHTML='<thead><tr><th>Campus</th><th>Batch</th><th>Semester</th><th>Total (due)</th><th>Received (verified + unverified)</th><th>Verified</th><th>Unverified</th><th>Pending (not received)</th><th>Received %</th><th>Students</th></tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="10" class="sub">Nothing to show.</td></tr>')+'</tbody>'+(L.length?'<tfoot><tr class="hv-tot"><td>Total</td><td></td><td></td><td>'+N(T.f)+'</td><td>'+N(tp)+'</td><td>'+N(T.v)+'</td><td>'+N(T.u)+'</td><td>'+N(T.x)+'</td><td>'+tpc.toFixed(1)+'%</td><td>'+T.n.toLocaleString('en-IN')+'</td></tr></tfoot>':'');
     return{f:T.f,p:tp,v:T.v,u:T.u,x:T.x,pc:tpc}};
-  var c=one('hv_c',cur,'Current semester'),n=one('hv_n',nxt,'Next semester');HVR=ex;
+  var c=one('hv_c',cur,'Current semester'),n=one('hv_n',nxt,'Next semester'),t=one('hv_t',til,'Pending till date');HVR=ex;
   var K=function(l,v,sub,cl){return'<div class="hk '+cl+'"><div class="l">'+l+'</div><div class="v">'+fmt(v)+'</div><div class="sb">'+sub+'</div></div>'};
   var BL='k-b',LB='k-l',GR='k-g',OR='k-o';
   var pcol=function(x){return x.pc>=85?GR:x.pc>=60?'k-a':'k-r'};
   if($('hv_k'))$('hv_k').innerHTML=K('Current sem total',c.f,'due this semester',BL)+K('Current sem received',c.p,c.pc.toFixed(1)+'% of total',LB)+K('Current sem verified',c.v,'verified money',GR)+K('Current sem unverified',c.u,'not verified yet',OR)+K('Current sem PENDING',c.x,'not received',pcol(c))
-   +K('Next sem total',n.f,'next semester fee',BL)+K('Next sem received',n.p,n.pc.toFixed(1)+'% of total',LB)+K('Next sem verified',n.v,'verified money',GR)+K('Next sem unverified',n.u,'not verified yet',OR)+K('Next sem PENDING',n.x,'not received',pcol(n))}
+   +K('Next sem total',n.f,'next semester fee',BL)+K('Next sem received',n.p,n.pc.toFixed(1)+'% of total',LB)+K('Next sem verified',n.v,'verified money',GR)+K('Next sem unverified',n.u,'not verified yet',OR)+K('Next sem PENDING',n.x,'not received',pcol(n))
+   +K('Till date total',t.f,'fee due till today',BL)+K('Till date received',t.p,t.pc.toFixed(1)+'% of total',LB)+K('Till date verified',t.v,'verified money',GR)+K('Till date unverified',t.u,'not verified yet',OR)+K('Till date PENDING',t.x,'not received',pcol(t))}
 function drawH(){try{hvView(R)}catch(e){}}
 function expHV(){if(!HVR||!HVR.length){alert('No data');return}dl('harshit-view.csv',['Type','Campus','Batch','Semester','Total fee','Received (verified + unverified)','Verified','Unverified','Pending (not received)','Received %','Students'],HVR)}
 function cbTable2(a){var M={};a.forEach(function(r){var k=r.Campus_Name+'|'+r.Batch,m=M[k]=M[k]||{c:r.Campus_Name,b:r.Batch,n:0,f:0,v:0,u:0,e:0,x:0,pv:0};m.n++;m.f+=num(r._cf);m.v+=num(r._cv);m.u+=num(r._cu);m.e+=num(r._ce);m.x+=num(r._cnr);m.pv+=num(r['Previous pending'])});
