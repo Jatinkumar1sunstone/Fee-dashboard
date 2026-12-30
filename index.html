@@ -424,11 +424,20 @@ function hdCols(L){var on=L.length&&L.every(function(r){return String(r.Campus_N
   var cal=function(r){var o={},c=cs(r.Batch,r.Campus_Name),sp=String(r.Batch)!=='2026';(r._I||[]).forEach(function(x){var s=x.sem||1;if(s>c)return;var h=String(x.h||'').trim()||'Other',y=s<=7&&yrH(h,r.Campus_Name,r.Batch,s),
       due=num(x.due),rc=Math.min(num(x.pa),due);if(y&&s+1>c){due=due/2;rc=Math.min(rc,due)}
       var m=o[h]=o[h]||{d:0,r:0};m.d+=due;m.r+=rc});return o},C=L.map(cal),H={};
+  /* every VGUJ student has every standard fee head. A head with no row in the data (nothing paid / not in the query) is filled with the standard amount of that batch, as fully pending. */
+  var STD={};(typeof R!=='undefined'?R:[]).forEach(function(r){if(String(r.Campus_Name).toUpperCase()!=='VGUJ')return;var b=String(r.Batch).trim();(r._I||[]).forEach(function(x){var h=String(x.h||'').trim(),d=num(x.due);if(!h||d<=0||/^(year\s*\d|installment)/i.test(h))return;var k=b+'|'+h,m=STD[k]=STD[k]||{h:h,b:b,sem:x.sem||1,v:{}};m.v[d]=(m.v[d]||0)+1})});
+  var SD=Object.keys(STD).map(function(k){var m=STD[k],best=0,bc=0;Object.keys(m.v).forEach(function(d){if(m.v[d]>bc){bc=m.v[d];best=+d}});m.due=best;return m});
+  var BASEY=/^(exam fee|library fee|sports & cultural fee|registration fee|sem registration fee)\s*\d*$/i;
+  L.forEach(function(r,j){var o=C[j],c=cs(r.Batch,r.Campus_Name),b=String(r.Batch).trim(),yr=Math.ceil(c/2);
+    var put=function(h,sem,due,as){if(sem>c||o[h])return;var y=sem<=7&&yrH(h,r.Campus_Name,r.Batch,sem);if(y&&sem+1>c)due=due/2;o[h]={d:due,r:0,fill:as?2:1}};
+    SD.forEach(function(m){if(m.b===b&&m.due>0)put(m.h,m.sem,m.due,false)});
+    if(b==='2025'){SD.forEach(function(m){if(m.b!=='2026'||m.due<=0)return;var base=m.h.replace(/\s*\d+\s*$/,'');if(!BASEY.test(base+' 1'))return;var h=base+' '+yr;if(o[h]||SD.some(function(q){return q.b==='2025'&&q.h===h}))return;put(h,yr*2-1,m.due,true)})}
+  });
   C.forEach(function(o){Object.keys(o).forEach(function(h){H[h]=1})});
   var yo=function(h){var d=h.match(/(\d)\s*$/);return d?+d[1]:0},hs=Object.keys(H).sort(function(a,b){return yo(a)-yo(b)||(a<b?-1:a>b?1:0)});/* year 1 heads first, then year 2 ... */
-  return{head:hs.map(function(h){return '<th title="Pending of this fee head for semesters up to the current one. Hover a value for due / received.">'+esc(h)+'</th>'}).join(''),
+  return{head:hs.map(function(h){return '<th title="Each box: Fee (due for the running semesters) / Paid / Left. Dash = this head does not apply to the student.">'+esc(h)+'</th>'}).join(''),
     csvHead:[].concat.apply([],hs.map(function(h){return[h+' - due',h+' - received',h+' - pending']})),
-    cells:function(j){var o=C[j]||{};return hs.map(function(h){var m=o[h];if(!m)return '<td class="mu">-</td>';var q=Math.max(0,m.d-m.r);return '<td title="Due '+Math.round(m.d).toLocaleString('en-IN')+' \u00b7 Received '+Math.round(m.r).toLocaleString('en-IN')+'" class="'+(q>0.5?'bad':'')+'">'+(q>0.5?fmt(q):'<span class="z">&ndash;</span>')+'</td>'}).join('')},
+    cells:function(j){var o=C[j]||{};return hs.map(function(h){var m=o[h];if(!m)return '<td class="mu">-</td>';var q=Math.max(0,m.d-m.r);return '<td title="'+(m.fill?(m.fill===2?'Assumed (same amount as the 2026 batch) - not in query. ':'Not in query - standard amount of this batch, nothing paid. '):'')+'Due '+Math.round(m.d).toLocaleString('en-IN')+' \u00b7 Received '+Math.round(m.r).toLocaleString('en-IN')+'" class="hdc">'+'<div style="line-height:1.35;font-size:12px;white-space:nowrap"><div style="color:#0f172a">Fee <b>'+fmt(m.d)+'</b></div><div style="color:#047857">Paid <b>'+fmt(m.r)+'</b></div><div style="color:'+(q>0.5?'#b91c1c':'#047857')+'">'+(q>0.5?'Left <b>'+fmt(q)+'</b>':'Left <b>\u2713 0</b>')+'</div></div>'+'</td>'}).join('')},
     csv:function(j){var o=C[j]||{};return[].concat.apply([],hs.map(function(h){var m=o[h]||{d:0,r:0};return[Math.round(m.d),Math.round(m.r),Math.round(Math.max(0,m.d-m.r))]}))}}}
 /* where "Pending till date" comes from, semester by semester (fee already due, whichever semester it belongs to) */
 function tdNote(a,ov){var T=[0,0,0,0,0,0,0,0,0];a.forEach(function(r){var q=semPend(r);for(var i=0;i<=8;i++)T[i]+=q[i]||0});
