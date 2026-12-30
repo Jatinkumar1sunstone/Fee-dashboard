@@ -431,7 +431,7 @@ function hdCols(L){var on=L.length&&L.every(function(r){return String(r.Campus_N
   L.forEach(function(r,j){var o=C[j],c=cs(r.Batch,r.Campus_Name),b=String(r.Batch).trim(),yr=Math.ceil(c/2);
     var put=function(h,sem,due,as){if(sem>c||o[h])return;var y=sem<=7&&yrH(h,r.Campus_Name,r.Batch,sem);if(y&&sem+1>c)due=due/2;o[h]={d:due,r:0,fill:as?2:1}};
     SD.forEach(function(m){if(m.b===b&&m.due>0)put(m.h,m.sem,m.due,false)});
-    if(b==='2025'){SD.forEach(function(m){if(m.b!=='2026'||m.due<=0)return;var base=m.h.replace(/\s*\d+\s*$/,'');if(!BASEY.test(base+' 1'))return;var h=base+' '+yr;if(o[h]||SD.some(function(q){return q.b==='2025'&&q.h===h}))return;put(h,yr*2-1,m.due,true)})}
+    
   });
   C.forEach(function(o){Object.keys(o).forEach(function(h){H[h]=1})});
   var yo=function(h){var d=h.match(/(\d)\s*$/);return d?+d[1]:0},hs=Object.keys(H).sort(function(a,b){return yo(a)-yo(b)||(a<b?-1:a>b?1:0)});/* year 1 heads first, then year 2 ... */
