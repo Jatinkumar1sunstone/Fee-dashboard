@@ -433,7 +433,9 @@ function curCalc(r){var c=cs(r.Batch,r.Campus_Name);if(r._y||r['Sem1 Fee Pending
 var CSH=0; /* 1 = the NEXT semester counts as the current one (fee for it is already being collected) */
 var CSHC={};/* no campus-specific semester shift any more: 2023=Sem 7, 2024=Sem 5, 2025=Sem 3, 2026=Sem 1 for every campus (SAGE / SAGESELECT too) */
 /* yearly fee head? 'Year N' (all campuses) and, for VGUJ (not the 2026 batch): Installment N, Exam / Library / Sports & Cultural / Registration / Sem Registration Fee N. Such a head is split half / half into the two semesters of its year. */
-function yrH(h,c,b,s){h=String(h||'');if(/^year\s*\d/i.test(h))return true;return String(c).trim().toUpperCase()==='VGUJ'&&String(b).trim()!=='2026'&&s%2===1&&/^(installment|exam fee|library fee|sports & cultural fee|registration fee|sem registration fee)\s*\d/i.test(h)}
+function yrH(h,c,b,s){h=String(h||'');if(/^year\s*\d/i.test(h))return true;if(String(c).trim().toUpperCase()!=='VGUJ'||s%2!==1)return false;
+  /* add-on heads (Exam / Library / Sports & Cultural / Registration / Sem Registration Fee N) are yearly: every batch. Installment N: not the 2026 batch (it has its own Sem 1 / Sem 2 system). */
+  return /^(exam fee|library fee|sports & cultural fee|registration fee|sem registration fee)\s*\d/i.test(h)||(String(b).trim()!=='2026'&&/^installment\s*\d/i.test(h))}
 function dueX(x,td,c,b){/* is this installment counted as due 'till date'? normal: deadline passed. SAGE / SAGESELECT: also every installment of a semester up to their (shifted) current sem */
   if(x.dl&&x.dl<=td)return true;return !!(CSHC[String(c||'').trim().toUpperCase()]&&x.sem>=1&&x.sem<=cs(b,c))}
 function cs(b,c){var d=new Date(),s=(d.getFullYear()-num(b))*2+(d.getMonth()>=7?1:0)+CSH+(CSHC[String(c||'').trim().toUpperCase()]||0);return Math.min(8,Math.max(1,s))}
