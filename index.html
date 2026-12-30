@@ -962,8 +962,8 @@ function drawR(){var X=tgCtx(),t=X.t,p=X.p,a=X.a,b=X.b,lab=X.lab,kind=X.kind,key
   var pcell=function(c,g){if(!g)return '<span class="mu">-</span>';var x=c/g*100;return '<b style="color:'+(x>=100?'#16a34a':x>=50?'#f59e0b':'#dc2626')+'">'+x.toFixed(0)+'%</b>'};
   var one=function(F,Q){return{c:agg(F),q:rSum(Q)}};
   var tin=function(m,g){return edit?'<input class="tg" data-c="'+esc(m.c)+'" data-b="'+esc(m.b)+'" data-old="'+g+'" value="'+(g?g:'')+'" placeholder="0" inputmode="numeric" style="width:96px;text-align:right;padding:3px 6px">':fcell(g)};
-  var rows=K.map(function(m){var o=one(m.F,m.Q),g=gt(m),col=o.c.t;all.F=all.F.concat(m.F);all.Q=all.Q.concat(m.Q);all.T+=m.T;all.P+=m.P;all.E+=m.E;all.CF+=m.CF;all.CP+=m.CP;all.CE+=m.CE;if(g){all.G+=g;all.Gc+=col}
-    var rem=g?Math.max(0,g-col):0,sm=/^\d{4}$/.test(m.b)?'Sem '+cs(m.b,m.c):'-',r=[esc(m.c)+' &middot; '+esc(m.b),sm,fcell(m.T),fcell(m.P),fcell(m.E),fcell(m.CF),fcell(m.CP),fcell(m.CE)],rw=[0,m.T,m.P,m.E,m.CF,m.CP,m.CE],cv=[m.c,m.b,sm,Math.round(m.T),Math.round(m.P),Math.round(m.E),Math.round(m.CF),Math.round(m.CP),Math.round(m.CE)];
+  var rows=K.map(function(m){var o=one(m.F,m.Q),g=gt(m),col=o.c.t;all.F=all.F.concat(m.F);all.Q=all.Q.concat(m.Q);all.PT+=m.PT;all.NR+=m.NR;all.CT+=m.CT;all.PV+=m.PV;all.T+=m.T;all.P+=m.P;all.E+=m.E;all.CF+=m.CF;all.CP+=m.CP;all.CE+=m.CE;if(g){all.G+=g;all.Gc+=col}
+    var rem=g?Math.max(0,g-col):0,sm=/^\d{4}$/.test(m.b)&&m.SM?'Sem '+m.SM:'-',r=[esc(m.c)+' &middot; '+esc(m.b),sm,fcell(m.T),fcell(m.P),fcell(m.E),fcell(m.CF),fcell(m.CP),fcell(m.CE)],rw=[0,m.T,m.P,m.E,m.CF,m.CP,m.CE],cv=[m.c,m.b,sm,Math.round(m.T),Math.round(m.P),Math.round(m.E),Math.round(m.CF),Math.round(m.CP),Math.round(m.CE)];
     if(hasT){r.push(tin(m,g));rw.push(g);cv.push(g)}
     r.push(cell(col,o.c.n));rw.push(col);cv.push(Math.round(col),o.c.n);
     if(hasT){r.push(pcell(col,g),g?(rem?fmt(rem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>');rw.push(g?col/g*100:0,rem);cv.push(g?Math.round(col/g*100):'',g?Math.round(rem):'');
@@ -1002,13 +1002,15 @@ function pCtx(){var t=today(),a=$('p_a').value,b=$('p_b').value;
     if(!b)b=due||monthEnd(t.slice(0,7));if(!a)a=(fr&&fr<=b?fr:t);if(a>b)a=b;
     $('p_a').value=a;$('p_b').value=b}
   return{t:t,a:a,b:b}}
+/* for the target table the 'current' semester is the 2nd semester of the batch's running year: 2023 -> Sem 8, 2024 -> Sem 6, 2025 -> Sem 4, 2026 -> Sem 2 (odd running semester + 1). Everything before it is 'previous'. */
+function tgtSem(r){var c=cs(r.Batch,r.Campus_Name);return Math.min(8,c%2?c+1:c)}
 function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hide=$('p_h').checked;
   $('p_sv').hidden=!adm;
   if(!a||!b||b<a){$('p_note').textContent='Choose a valid From date and Till date.';$('p_t').innerHTML='';return}
   var upto=t<b?t:b,left=b>=t?Math.round((new Date(b+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)+1:0;
   $('p_note').textContent='Target till '+b+' (stays the same whatever From date you pick; From only decides which days of money are counted). Counting from '+a+(t<a?' (not started yet)':'')+'.  Achieved = all money counted from '+a+' to '+(t<b?'today':b)+': (1) paid in this period (verified + unverified), (2) older money that got verified in this period, (3) older money whose request was raised in this period (rejected not counted; nothing is counted twice). Remaining = Target - Collected. Pending columns are the current till-date numbers, so pending falls as money is paid. Use the button to see the 3-part breakdown and the Alta app / other modes split (those two are for money paid in the period). Campus and Batch filters above apply.'+(TGERR==='unknown action'?' (Targets need the updated Apps Script.)':TGERR?' (Could not load targets: '+TGERR+')':'');
-  var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],B:[],Q:[],D:[],T:0,P:0,E:0,CF:0,CP:0,CE:0}};
-  R.forEach(function(r){if(inCB(r.Campus_Name,r.Batch)){var m=slot(r.Campus_Name,r.Batch);m.T+=num(r['Total Fee Till Date']);m.P+=num(r['Total Fee Paid Till Date']);m.E+=num(r['Total Fee Pending Till Date']);m.CF+=num(r._cf);m.CP+=num(r._cp);m.CE+=num(r._ce)}});
+  var M={},slot=function(c,bt){c=c||'-';bt=String(bt==null||bt===''?'-':bt).trim();var k=c+'|'+bt;return M[k]=M[k]||{c:c,b:bt,F:[],B:[],Q:[],D:[],T:0,P:0,E:0,CF:0,CP:0,CE:0,PT:0,NR:0,CT:0,PV:0,SM:0}};
+  R.forEach(function(r){if(inCB(r.Campus_Name,r.Batch)){var m=slot(r.Campus_Name,r.Batch);m.T+=num(r['Total Fee Till Date']);m.P+=num(r['Total Fee Paid Till Date']);m.E+=num(r['Total Fee Pending Till Date']);m.CF+=num(r._cf);m.CP+=num(r._cp);m.CE+=num(r._ce);var ts=tgtSem(r),pt=0,ct=0,pv=0,nr=0;if(r._y||r['Sem1 Fee Pending']!==undefined){for(var k=1;k<=ts;k++){var nk=num(r['Sem'+k+' Fee Pending']),fk=num(r['Sem'+k+' Fee Paid'])+nk,q=Math.max(0,fk-num(r['Sem'+k+' Ver']));/* pending = fee - verified (unverified still counted as pending); not received = fee - verified - unverified */nr+=nk;pt+=q;if(k===ts)ct=q;else pv+=q}}else{pt=Math.max(0,num(r['Total Fee Till Date'])-(r._tv||0));nr=num(r['Total Fee Pending Till Date']);ct=num(r._ce)}m.NR+=nr;m.PT+=pt;m.CT+=ct;m.PV+=pv;m.SM=Math.max(m.SM,ts)}});
   var seen={};
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d===t)slot(r.c,r.b).D.push(r)});
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d>=a&&r.d<=upto){slot(r.c,r.b).F.push(r);seen[r.pid]=1}});
@@ -1021,7 +1023,7 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   var K=Object.keys(M).map(function(k){return M[k]}).filter(function(m){return!hide||gt(m)>0}).sort(function(x,y){return x.c<y.c?-1:x.c>y.c?1:x.b<y.b?-1:x.b>y.b?1:0});
   var fcell=function(v){return v?fmt(v):'<span class="mu">-</span>'},pcell=function(c,g){if(!g)return '<span class="mu">-</span>';var x=c/g*100;return '<b style="color:'+(x>=100?'#16a34a':x>=50?'#f59e0b':'#dc2626')+'">'+x.toFixed(0)+'%</b>'};
   var tin=function(m,g){return adm?'<input class="tp" data-c="'+esc(m.c)+'" data-b="'+esc(m.b)+'" data-old="'+g+'" value="'+(g?g:'')+'" placeholder="0" inputmode="numeric" style="width:96px;text-align:right;padding:3px 6px">':fcell(g)};
-  var all={T:0,P:0,E:0,CF:0,CP:0,CE:0,G:0,Gc:0,C:0,V:0,U:0,TD:0,A:0,X:0,NP:0,OV:0,OR:0},raw=[],csv=[];
+  var all={PT:0,NR:0,CT:0,PV:0,T:0,P:0,E:0,CF:0,CP:0,CE:0,G:0,Gc:0,C:0,V:0,U:0,TD:0,A:0,X:0,NP:0,OV:0,OR:0},raw=[],csv=[];
   /* TODAY with the same 3-part rule as Achieved (paid today + older money verified today + older money whose request was raised today; rejected not counted; nothing twice) */
   var TDM={},tk=function(c,bt){return (c||'-')+'|'+String(bt==null||bt===''?'-':bt).trim()},td0={};
   FTD.forEach(function(r){if(inCB(r.c,r.b)&&r.d===t){var k=tk(r.c,r.b);TDM[k]=(TDM[k]||0)+r.v+r.u;td0[r.pid]=1}});
@@ -1030,19 +1032,19 @@ function drawP(){if(!$('p_t'))return;var X=pCtx(),t=X.t,a=X.a,b=X.b,adm=!!PTG,hi
   var rows=K.map(function(m){var td=TDM[tk(m.c,m.b)]||0,o=agg(m.F),g=gt(m),bV=m.B.reduce(function(z,r){return z+r.v},0),qV=0,qU=0;m.Q.forEach(function(r){if(r.st==='V')qV+=num(r.t);else qU+=num(r.t)});
     var np=o.t,ov=bV,orq=qV+qU;o={v:o.v+bV+qV,u:o.u+qU,t:np+bV+qV+qU,a:o.a,x:o.x};var col=o.t,rem=g?Math.max(0,g-col):0,sm=/^\d{4}$/.test(m.b)?'Sem '+cs(m.b,m.c):'-',pd=g&&rem&&left?rem/left:0;
     all.T+=m.T;all.P+=m.P;all.E+=m.E;all.CF+=m.CF;all.CP+=m.CP;all.CE+=m.CE;all.C+=col;all.V+=o.v;all.U+=o.u;all.TD+=td;all.A+=o.a;all.X+=o.x;all.NP+=np;all.OV+=ov;all.OR+=orq;if(g){all.G+=g;all.Gc+=col}
-    raw.push([m.E,m.CE,g,col,g?col/g*100:0,rem,o.v,o.u,td,np,ov,orq,o.a,o.x]);
-    csv.push([m.c,m.b,sm,Math.round(m.T),Math.round(m.P),Math.round(m.E),Math.round(m.CF),Math.round(m.CP),Math.round(m.CE),g,Math.round(col),g?Math.round(col/g*100):'',g?Math.round(rem):'',pd?Math.round(pd):'',Math.round(o.v),Math.round(o.u),Math.round(td),Math.round(np),Math.round(ov),Math.round(orq),Math.round(o.a),Math.round(o.x)]);
-    var rr=[esc(m.c)+' &middot; '+esc(m.b)+' <span class="mu">('+sm+')</span>',fcell(m.E),fcell(m.CE),tin(m,g),fcell(col),pcell(col,g),g?(rem?fmt(rem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(o.v),fcell(o.u),fcell(td)];
+    raw.push([m.PT,m.NR,m.CT,m.PV,g,col,g?col/g*100:0,rem,o.v,o.u,td,np,ov,orq,o.a,o.x]);
+    csv.push([m.c,m.b,sm,Math.round(m.T),Math.round(m.P),Math.round(m.PT),Math.round(m.NR),Math.round(m.CF),Math.round(m.CP),Math.round(m.CT),Math.round(m.PV),g,Math.round(col),g?Math.round(col/g*100):'',g?Math.round(rem):'',pd?Math.round(pd):'',Math.round(o.v),Math.round(o.u),Math.round(td),Math.round(np),Math.round(ov),Math.round(orq),Math.round(o.a),Math.round(o.x)]);
+    var rr=[esc(m.c)+' &middot; '+esc(m.b)+' <span class="mu">('+sm+')</span>',fcell(m.PT),fcell(m.NR),fcell(m.CT),fcell(m.PV),tin(m,g),fcell(col),pcell(col,g),g?(rem?fmt(rem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(o.v),fcell(o.u),fcell(td)];
     if(PSPL)rr.push(fcell(np),fcell(ov),fcell(orq),fcell(o.a),fcell(o.x));return rr});
   var trem=all.G?Math.max(0,all.G-all.Gc):0;
-  var hd=['Campus &middot; Batch','Pending till date','Current sem pending','Target till '+b,'Achieved '+a+' to '+b+(t<b?' (so far, till today)':''),'Achieved %','Remaining','Verified','Unverified','Collected today'];
-  var tot=['Total',fcell(all.E),fcell(all.CE),fcell(all.G),fcell(all.C),pcell(all.Gc,all.G),all.G?(trem?fmt(trem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(all.V),fcell(all.U),fcell(all.TD)];
+  var hd=['Campus &middot; Batch','Pending till date (fee - verified, unverified included)','Not received till date (fee - verified - unverified)','Current sem pending','Previous pending (older sems)','Target till '+b,'Achieved '+a+' to '+b+(t<b?' (so far, till today)':''),'Achieved %','Remaining','Verified','Unverified','Collected today'];
+  var tot=['Total',fcell(all.PT),fcell(all.NR),fcell(all.CT),fcell(all.PV),fcell(all.G),fcell(all.C),pcell(all.Gc,all.G),all.G?(trem?fmt(trem):'<b style="color:#16a34a">done</b>'):'<span class="mu">-</span>',fcell(all.V),fcell(all.U),fcell(all.TD)];
   if(PSPL){hd.push('Paid in period','Earlier paid, verified in period','Earlier paid, raised in period','Received on Alta app','Received on other modes');tot.push(fcell(all.NP),fcell(all.OV),fcell(all.OR),fcell(all.A),fcell(all.X))}
   $('p_tg').textContent=PSPL?'Hide details':'Show details (breakdown, Alta app / other modes)';
   tbl('p_t',hd,rows,K.length?tot:null);
   Array.prototype.forEach.call($('p_t').querySelectorAll('tbody tr:not(.tot)'),function(tr,i){Array.prototype.forEach.call(tr.querySelectorAll('td'),function(td,j){if(j&&raw[i])td.setAttribute('data-v',Math.round(raw[i][j-1]))})});
   if(!K.length)$('p_t').innerHTML='<tbody><tr><td class="sub">Nothing for these filters.</td></tr></tbody>';
-  PROWS={head:['Campus','Batch','Current sem','Fee till date','Paid till date','Pending till date','Current sem fee','Current sem paid','Current sem pending','Target','Collected','Target achieved %','Target remaining','Needed per day','Verified','Unverified','Collected today','Paid in period','Earlier paid, verified in period','Earlier paid, raised in period','Received on Alta app','Received on other modes'],rows:csv,a:a,b:b}}
+  PROWS={head:['Campus','Batch','Current sem','Fee till date','Paid till date','Pending till date (fee - verified)','Not received till date','Current sem fee','Current sem paid','Current sem pending','Previous pending','Target','Collected','Target achieved %','Target remaining','Needed per day','Verified','Unverified','Collected today','Paid in period','Earlier paid, verified in period','Earlier paid, raised in period','Received on Alta app','Received on other modes'],rows:csv,a:a,b:b}}
 function saveTgP(){if(!PTG)return;var X=pCtx(),a=X.a,b=X.b;if(!a||!b||b<a){alert('Choose a valid From and Till date first.');return}
   var out=[],bad='';Array.prototype.forEach.call($('p_t').querySelectorAll('input.tp'),function(i){var v=parseAmt(i.value),old=num(i.dataset.old);if(isNaN(v)){bad=i.value;return}
     if(v!==old){out.push({kind:'period',key:b,campus:i.dataset.c,batch:i.dataset.b,amount:v,end:b});
